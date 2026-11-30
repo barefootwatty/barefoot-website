@@ -16,9 +16,10 @@ STATUS VALUES (set per window in availability.json)
           yet paid                     (tapping the tile joins the waitlist)
   booked  deposit paid                 list "Booked"                  tile "Waitlist"
 
-A held window may carry "held_until": "YYYY-MM-DD" (invoice date + 14 days).
-That field is a note for us only: it is never written into a page. Running
-this script prints any hold that has lapsed so it can be released or chased.
+The deposit due date is NOT kept in availability.json (taken out 30 Nov 2026):
+the file is public and no page or email ever used it. The due date is on the
+invoice in Xero. Each run of this script lists every held window, as a nudge to
+check those deposits. Nothing releases a hold automatically: a person decides.
 
 The summary bar is counted in days, not windows: "% booked" is booked days
 out of all days listed, and "N of M days still open" is open days. A held
@@ -162,16 +163,15 @@ def check(av):
         try:
             if date.fromisoformat(w["start"]) > date.fromisoformat(w["end"]):
                 errors.append(f"{where}: starts after it ends")
-            if "held_until" in w:
-                date.fromisoformat(w["held_until"])
         except (KeyError, ValueError):
             errors.append(f"{where}: dates must be YYYY-MM-DD")
+        if "held_until" in w:
+            errors.append(f"{where}: remove held_until — the deposit due date is no longer kept in "
+                          "this public file, it is on the invoice in Xero")
         extra = set(w) - {"trip", "start", "end", "status", "held_until"}
         if extra:
             errors.append(f"{where}: unexpected field(s) {sorted(extra)} — this file is public, "
                           "dates and status only, no client names")
-        if "held_until" in w and w.get("status") != "held":
-            errors.append(f"{where}: has held_until but status is {w.get('status')!r} — remove held_until")
     return errors
 
 
@@ -208,15 +208,10 @@ def main():
             changed += 1
         print(f"{page}: {n} block(s) {'updated' if after != before else 'already up to date'}")
 
-    today = date.today().isoformat()
     held = [w for w in av["windows"] if w["status"] == "held"]
     for w in held:
-        until = w.get("held_until")
-        if not until:
-            print(f"NOTE: {w['start']} to {w['end']} is held with no held_until date")
-        elif until < today:
-            print(f"HOLD LAPSED: {w['start']} to {w['end']} was held until {until} — "
-                  "deposit paid? set booked. Not paid? set open (and remove held_until).")
+        print(f"HELD: {w['start']} to {w['end']} — check the deposit on the Xero invoice. "
+              "Paid? set booked. Overdue and not paid? chase it or set open.")
     print(f"done: {changed} page(s) rewritten, {len(held)} window(s) held")
 
 

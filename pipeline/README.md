@@ -43,16 +43,18 @@ pending** on the website and in the auto-reply until the deposit lands or the
 
 | When | Set on the window | Then |
 |---|---|---|
-| Invoice sent | `"status": "held"`, `"held_until": "YYYY-MM-DD"` (invoice date + 14 days) | rebuild, push |
-| Deposit paid | `"status": "booked"`, remove `held_until` | rebuild, push |
-| Hold lapsed, no deposit | `"status": "open"`, remove `held_until` | rebuild, push |
+| Invoice sent | `"status": "held"` | rebuild, push |
+| Deposit paid | `"status": "booked"` | rebuild, push |
+| Hold lapsed, no deposit | `"status": "open"` | rebuild, push |
 
 - If the invoice covers only part of a listed window, split the window in two:
   the invoiced days `held`, the rest `open` (or `held` too if Watty does not want
   the leftover days sold separately).
-- `held_until` is a private note. It is never written into a page or an email.
-  Nothing releases a hold automatically: the build script prints `HOLD LAPSED`
-  for any hold past its date, and a person decides.
+- The deposit due date is **not** kept in `availability.json` (the old
+  `held_until` field came out on 30 Nov 2026: the file is public and no page or
+  email ever used it). The due date is on the invoice in Xero. Nothing releases
+  a hold automatically: the build script lists every held window each time it
+  runs, the held dates get checked against Xero each week, and a person decides.
 - The summary bar is counted in days, not windows: "% booked" is booked days out
   of all days listed, "N of M days still open" is open days. A held window is
   neither. The auto-reply does the same sum, so the email and the site agree.
@@ -61,7 +63,7 @@ pending** on the website and in the auto-reply until the deposit lands or the
   commit message. The JSON and this GitHub repo are public. Dates and status
   only. Client names and trip details live in the Barefoot calendar and nowhere
   else. The script refuses to build if a
-  window carries any field other than trip, start, end, status, held_until.
+  window carries any field other than trip, start, end, status.
 - Set `"updated"` to the day of the change.
 - Most visitors are on a phone: look at any change to the date list, the tiles
   or the enquiry form at phone width before it goes live.
