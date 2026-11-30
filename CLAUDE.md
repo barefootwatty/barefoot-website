@@ -68,8 +68,10 @@ A fix added there applies to every page on the next rebuild.
 2. Look at the change at phone width (375px). Most visitors are on phones.
    Headless Chrome clamps windows to 500px, so test 375px inside an
    `<iframe style="width:375px">` wrapper.
-3. After a push, the GitHub "Site check" action (`.github/workflows/site-check.yml`)
-   checks the live site. It also runs every Monday.
+3. After a push, compare the live files with the repo yourself: the changed
+   pages and `assets/*.json` should match byte for byte. The GitHub "Site check"
+   action (`.github/workflows/site-check.yml`) checks the whole live site every
+   Monday, and on a push only when its own files change.
 
 ## Standing rules
 
