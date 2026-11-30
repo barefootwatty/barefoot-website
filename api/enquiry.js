@@ -16,8 +16,10 @@
 // the person enquiring, so hitting reply in Gmail answers the customer.
 //
 // Each enquirer also gets an automatic reply listing the open dates (plus one
-// line per trip for any dates held on an unpaid deposit). That
-// needs the From address on a domain verified in Resend — the Barefoot domain
+// line per trip for any dates held on an unpaid deposit), then the price guide
+// (full package and boat only). Dates come from assets/availability.json and
+// prices from assets/pricing.json, the same two files the pages are built from.
+// That needs the From address on a domain verified in Resend — the Barefoot domain
 // was verified 25 Oct 2026 (records resend._domainkey, send, rsend in GoDaddy).
 // If those records are ever removed, every send here fails, Watty's included.
 
@@ -74,7 +76,44 @@ async function openDatesText(host) {
   return { text: blocks.join("\n\n"), pct, year: av.year };
 }
 
-function autoReplyText(data, dates) {
+const money = (n) => "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+// The prices come from the same file the price tables on the pages are built
+// from (pipeline/tools/build_pricing.py), fetched live, so the auto-reply can
+// never quote a figure the website doesn't.
+//
+// Fly anglers and lure anglers are different customers with different tables,
+// and are never pitched together: an enquiry sent from the fly page gets the
+// fly table, every other enquiry gets the lure one. Never both.
+//
+// Plain text, read mostly on phones: one short line per row, the prices
+// across it in the order given above the first row. No padded columns
+// (mail apps use proportional fonts, so they would not line up anyway).
+async function priceGuideText(host, source) {
+  const r = await fetch(`https://${host}/assets/pricing.json`);
+  if (!r.ok) throw new Error(`pricing.json ${r.status}`);
+  const pr = await r.json();
+  const t = pr.tables[/fly/i.test(source) ? "fly" : "lure"];
+  const blocks = t.packages.map((p) => {
+    const lines = [p.name.toUpperCase(), p.note, ...p.includes.map((i) => `  • ${i}`), "",
+      "Per person, in this order:", t.columns.join(" / ")];
+    let days = null;
+    for (const row of p.rows) {
+      if (row.days !== days) {
+        days = row.days;
+        const popular = p.rows.some((x) => x.days === days && x.most_booked);
+        lines.push("", `${days} days fishing${popular ? " · most booked" : ""}`);
+      }
+      lines.push(`${row.nights} nights: ${row.prices.map(money).join(" / ")}`);
+    }
+    return lines.join("\n");
+  });
+  return { text: `${blocks.join("\n\n")}\n\n${t.footnote}`, season: pr.season };
+}
+
+// prices is null if the price file could not be read: the email then goes out
+// exactly as it did before prices were added, dates only.
+function autoReplyText(data, dates, prices) {
   const first = data.name.split(/\s+/)[0];
   return [
     `G'day ${first},`,
@@ -88,7 +127,20 @@ function autoReplyText(data, dates) {
     "",
     `${dates.year} is already ${dates.pct}% booked, and the best tide windows often book out up to two years ahead. Dates are held first in, best dressed, and a 30% deposit locks yours in.`,
     "",
-    "If one of those suits, just hit reply and tell me which one and how many in your crew.",
+    ...(prices ? [
+      `And here's the price guide for ${prices.season}, so you've got dates and prices in the one email. Every trip is private: just you and your crew. Prices are per angler in AUD and include GST.`,
+      "",
+      prices.text,
+      "",
+      "If one of those dates suits, just hit reply with:",
+      "  • which dates",
+      "  • how many in your crew",
+      "  • full package or boat only",
+      "",
+      "I'll get an invoice to you from there. Any questions, ask away.",
+    ] : [
+      "If one of those suits, just hit reply and tell me which one and how many in your crew.",
+    ]),
     /waitlist/i.test(data.when) ? "\nYou picked a date that's booked or on hold, so I've got you down for the waitlist — I'll be in touch if it comes free." : "",
     "",
     "Cheers,",
@@ -184,12 +236,21 @@ export default async function handler(req, res) {
       return res.status(502).json({ ok: false, fallback: true, error: "Could not send just now." });
     }
 
-    // Second email: the enquirer gets the open dates straight back. This is a
+    // Second email: the enquirer gets the open dates and prices straight back. This is a
     // bonus — if it fails for any reason, Watty's copy has already gone, so
     // the enquiry still counts as sent.
     let autoreply = false;
     try {
-      const dates = await openDatesText(req.headers["x-forwarded-host"] || req.headers.host);
+      const host = req.headers["x-forwarded-host"] || req.headers.host;
+      const dates = await openDatesText(host);
+      // Prices are a bonus on top of the dates. If the price file can't be
+      // read, the reply still goes, with the dates alone.
+      let prices = null;
+      try {
+        prices = await priceGuideText(host, source);
+      } catch (err) {
+        console.error("Auto-reply prices left out:", err);
+      }
       const a = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -198,7 +259,7 @@ export default async function handler(req, res) {
           to: [data.email],
           reply_to: TO,
           subject: "Got your enquiry — here's what's still open",
-          text: autoReplyText(data, dates),
+          text: autoReplyText(data, dates, prices),
         }),
       });
       autoreply = a.ok;

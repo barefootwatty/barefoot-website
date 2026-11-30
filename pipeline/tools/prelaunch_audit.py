@@ -3,7 +3,9 @@
 
 Checks every built page for the things that break quietly after go-live:
 broken internal links, missing assets, dead anchors, missing alt text, and
-the head metadata that search and answer engines rely on.
+the head metadata that search and answer engines rely on. It also checks that
+the prices on the pages are the ones in assets/pricing.json, because the
+enquiry auto-reply quotes that file.
 
     python3 tools/prelaunch_audit.py            # from the project root
 
@@ -138,11 +140,20 @@ def main():
     for label in ("title", "description", "canonical", "og:title", "og:image"):
         report(f"Pages missing {label}", sorted(missing_meta[label]))
 
-    hard = len(set(broken)) + len(set(dead_anchors)) + len(missing_meta["title"]) + len(missing_meta["description"])
+    # Prices: the tables on the pages must be the ones in assets/pricing.json.
+    # The enquiry auto-reply reads that file live, so a page left behind would
+    # have the website and the email quoting different money.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import build_pricing
+    stale_prices = build_pricing.out_of_step(ROOT)
+    report("Prices out of step with assets/pricing.json", stale_prices)
+
+    hard = (len(set(broken)) + len(set(dead_anchors)) + len(missing_meta["title"])
+            + len(missing_meta["description"]) + len(stale_prices))
     if hard:
         print(f"FAIL — {hard} hard problems")
         return 1
-    print("PASS — no broken links, no dead anchors, every page titled and described")
+    print("PASS — no broken links, no dead anchors, every page titled and described, prices match pricing.json")
     return 0
 
 

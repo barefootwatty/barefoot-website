@@ -11,6 +11,9 @@ Weekly health check for barefootfishingsafaris.com.au, run by GitHub Actions
   * the www address, or the two holding domains, stop answering
   * the trip dates on the live site are not the ones in this repo (a deploy
     that never went through)
+  * the prices on the live site are not the ones in this repo, or the price
+    tables on the pages are not the ones in assets/pricing.json (the enquiry
+    auto-reply quotes that file, so the email and the website would disagree)
 
 Silent when everything is fine.
 """
@@ -179,10 +182,32 @@ if not dates_live:
     problems.append("the trip dates on the live site do not match assets/availability.json in the repo "
                     "(the last deploy may not have gone through)")
 
+# 7. prices. The auto-reply email reads assets/pricing.json live, and the price
+# tables on the pages are built from the same file by build_pricing.py. Two
+# ways they could drift apart: a price changed in the file without rebuilding
+# the pages, or a deploy that never went through.
+sys.path.insert(0, HERE)
+import build_pricing
+problems += build_pricing.out_of_step(SITE_DIR)
+want_prices = json.load(open(os.path.join(SITE_DIR, "assets", "pricing.json"), encoding="utf-8"))
+prices_live = False
+for attempt in range(8):
+    try:
+        if json.loads(body(BASE + "/assets/pricing.json")) == want_prices:
+            prices_live = True
+            break
+    except Exception:
+        pass
+    time.sleep(20)
+if not prices_live:
+    problems.append("the prices on the live site do not match assets/pricing.json in the repo "
+                    "(the last deploy may not have gone through)")
+
 if problems:
     print("PROBLEMS FOUND:")
     print("\n".join(" - " + p for p in problems))
     sys.exit(1)
 held = sum(1 for w in want["windows"] if w["status"] == "held")
 print(f"all good: {len(locs)} pages, old links, form, certificate ({days} days left), "
-      f"live trip dates match the repo (updated {want['updated']}, {held} held)")
+      f"live trip dates match the repo (updated {want['updated']}, {held} held), "
+      f"live prices match the repo ({want_prices['season']})")
