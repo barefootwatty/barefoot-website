@@ -17,8 +17,9 @@
 //
 // Each enquirer also gets an automatic reply listing the open dates (plus one
 // line per trip for any dates held on an unpaid deposit), then the price guide
-// (boat only first, full package last). Dates come from assets/availability.json and
-// prices from assets/pricing.json, the same two files the pages are built from.
+// (boat only first, full package last). Dates come from /api/availability (the Barefoot
+// calendar, or the saved copy in assets/availability.json if that can't be read) and
+// prices from assets/pricing.json, the same two sources the pages use.
 // That needs the From address on a domain verified in Resend — the Barefoot domain
 // was verified 25 Oct 2026 (records resend._domainkey, send, rsend in GoDaddy).
 // If those records are ever removed, every send here fails, Watty's included.
@@ -47,12 +48,27 @@ function range(w) {
   return am === bm ? `${ad}–${bd} ${MONTHS[bm - 1]}` : `${ad} ${MONTHS[am - 1]} – ${bd} ${MONTHS[bm - 1]}`;
 }
 
-// The open dates come from the same file the pages are built from, fetched
-// live, so the auto-reply can never disagree with the website.
-async function openDatesText(host) {
+// The dates come from /api/availability, the same place the pages ask: the
+// Barefoot calendar, in the shape of assets/availability.json. If that can't be
+// had, the saved copy in assets/availability.json is used instead, so the
+// auto-reply can never disagree with the website.
+async function availability(host) {
+  try {
+    const live = await fetch(`https://${host}/api/availability`);
+    if (live.ok) {
+      const av = await live.json();
+      if (av && av.trips && Array.isArray(av.windows) && av.windows.length) return av;
+    }
+  } catch (err) {
+    console.error("Auto-reply: live dates not used, saved copy instead:", err && err.message);
+  }
   const r = await fetch(`https://${host}/assets/availability.json`);
   if (!r.ok) throw new Error(`availability.json ${r.status}`);
-  const av = await r.json();
+  return r.json();
+}
+
+async function openDatesText(host) {
+  const av = await availability(host);
   const today = new Date().toISOString().slice(0, 10);
   const live = av.windows.filter((w) => w.end >= today);
   // Counted in days, not windows, the same way the pages do it

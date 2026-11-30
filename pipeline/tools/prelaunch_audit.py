@@ -148,12 +148,20 @@ def main():
     stale_prices = build_pricing.out_of_step(ROOT)
     report("Prices out of step with assets/pricing.json", stale_prices)
 
+    # Trip dates: the page script must draw exactly what build_availability.py
+    # draws, and the calendar reader must keep to its rules. Needs Node; where
+    # there is none (GW's Mac) this is skipped and says so.
+    import dates_check
+    dates_problems, dates_note = dates_check.tests(ROOT)
+    report("Trip dates tests", dates_problems)
+
     hard = (len(set(broken)) + len(set(dead_anchors)) + len(missing_meta["title"])
-            + len(missing_meta["description"]) + len(stale_prices))
+            + len(missing_meta["description"]) + len(stale_prices) + len(dates_problems))
     if hard:
         print(f"FAIL — {hard} hard problems")
         return 1
-    print("PASS — no broken links, no dead anchors, every page titled and described, prices match pricing.json")
+    print("PASS — no broken links, no dead anchors, every page titled and described, prices match pricing.json, "
+          + dates_note)
     return 0
 
 

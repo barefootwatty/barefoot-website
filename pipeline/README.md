@@ -24,37 +24,101 @@ Then copy any new `articles/src/*.txt` and `articles/placenames.txt` back into
 
 # Trip dates and availability
 
-`assets/availability.json` is the one place trip dates live. After any change:
+**The Barefoot Google Calendar is the one place trip dates live.** Nobody edits
+the website to change a date. The first word of a calendar entry's title decides
+what the site shows:
 
-    python3 pipeline/tools/build_availability.py .
+| Calendar entry title starts | On the website |
+|---|---|
+| `AVAILABLE: <TRIP TYPE>` | Available (dates on offer to someone stay available: first deposit wins) |
+| `HELD` | Held · deposit pending |
+| `BOOKED` | Booked |
+| `UNAVAILABLE`, `OFF SEASON` | not listed |
+| anything else (moon phases, notes) | ignored |
 
-Run it inside the website folder (on the Mac that is the `site` folder). This is
-the only copy of the script: an older `tools/build_availability.py` outside the
-repo does not know about `held` and must not be used. It rewrites the `AVAIL:LIST` and `AVAIL:PICKER` blocks on the home,
-run-off, fly and Bynoe/Dundee pages. Never edit those blocks by hand. Then commit
-and push to `main`. Vercel serves the repo as-is, so a push to `main` is live. The
-enquiry auto-reply (`api/enquiry.js`) reads the JSON live, so it follows the site.
+How it works:
+
+- `api/availability.js` (a Vercel function) reads the calendar through its secret
+  iCal address and answers at `/api/availability` in exactly the shape of
+  `assets/availability.json`. It keeps each reading for about 10 minutes, so a
+  calendar change shows on the site within about 10 to 15 minutes.
+- The page script (`assets/enquiry.js`) asks `/api/availability` when a page loads
+  and redraws the date list and the enquiry-form tiles if they differ from what
+  is built into the page. The enquiry auto-reply (`api/enquiry.js`) asks the same
+  address, so the email and the site always agree.
+- A booked or held entry covers the ute pickup and return days too. The site
+  shows the **fishing days**, from the `Fishing days ...` line in the entry's
+  notes (18–20 March for an entry that runs 17–21 March). With no such line the
+  whole entry is used. An `AVAILABLE` entry is used as it stands.
+- The trip type comes from the title of an `AVAILABLE` entry (RUNOFF, KAKADU,
+  BYNOE, DUNDEE) and from the notes of a booked or held one (Jabiru, Kakadu,
+  run-off; Bynoe, Dundee, Darwin Harbour, Vernon). If the notes name no place,
+  the trip already saved for those dates is used.
+- Only the year in `assets/availability.json` (`"year"`) is listed.
+- **Only dates, status and trip type ever leave the function.** Client names,
+  emails, phone numbers and notes are read to work out the fishing days and the
+  trip type, then dropped. Nothing writes to the calendar and nothing releases a
+  date: only GW does that, in the calendar.
+
+## The saved copy
+
+`assets/availability.json`, and the `AVAIL:LIST` / `AVAIL:PICKER` blocks built
+from it on the home, run-off, fly and Bynoe/Dundee pages, are the **saved copy**:
+what shows for the first instant, what search engines read, and what stays up if
+the calendar cannot be read. A failed read never turns the site to "everything
+open": the function uses its last good reading, then the saved copy.
+
+To bring the saved copy up to date with the calendar (worth doing whenever you
+are working in the repo anyway), run inside the website folder:
+
+    python3 pipeline/tools/sync_availability.py .
+
+It refuses to run unless the live site really is reading the calendar, writes the
+dates into `assets/availability.json`, and rebuilds the page blocks with
+`build_availability.py`. Then commit and push. Never edit those blocks by hand.
+
+Still set by hand in `assets/availability.json`: `"year"`, `"previous_year"` and
+the trip names (change them when a new season goes on sale, then run
+`python3 pipeline/tools/build_availability.py .`).
+
+## The one setting
+
+`BAREFOOT_CAL_ICS` in Vercel (Production and Preview) holds the calendar's
+"Secret address in iCal format" (Google Calendar › Settings › Barefoot Fishing
+Safaris › Integrate calendar). It is a password to every client's details:
+never put it in the repo, a commit message or a chat. The function only accepts
+the Barefoot calendar's address. If Google's address is ever reset, paste the
+new one into Vercel and redeploy.
+
+`/api/availability?check=1` shows where the dates are coming from: `"from":
+"calendar"` is healthy. Anything else carries a short `problem` code, explained
+in plain words in `pipeline/tools/dates_check.py`. The weekly Site check fails,
+and GitHub emails the repo owner, if the live site is not reading the calendar.
+
+## Tests
+
+    node pipeline/tools/test_dates.js .
+
+checks the calendar rules above with made-up entries, and that the page script
+draws exactly the HTML `build_availability.py` draws (change one, change the
+other). The pre-launch audit and the weekly Site check run it wherever Node
+exists; GW's Mac has none, so there it is skipped.
 
 ## Held dates
 
-Rule: every time an invoice is sent, those dates show as **Held · deposit
-pending** on the website and in the auto-reply until the deposit lands or the
-14-day hold lapses.
+Rule: every time an invoice is sent, the calendar entry becomes `HELD (deposit
+pending): ...` and those dates show as **Held · deposit pending** on the website
+and in the auto-reply until the deposit lands or GW releases them.
 
-| When | Set on the window | Then |
-|---|---|---|
-| Invoice sent | `"status": "held"` | rebuild, push |
-| Deposit paid | `"status": "booked"` | rebuild, push |
-| Hold lapsed, no deposit | `"status": "open"` | rebuild, push |
-
-- If the invoice covers only part of a listed window, split the window in two:
-  the invoiced days `held`, the rest `open` (or `held` too if Watty does not want
-  the leftover days sold separately).
-- The deposit due date is **not** kept in `availability.json` (the old
-  `held_until` field came out on 30 Nov 2026: the file is public and no page or
-  email ever used it). The due date is on the invoice in Xero. Nothing releases
-  a hold automatically: the build script lists every held window each time it
-  runs, the held dates get checked against Xero each week, and a person decides.
+- Deposits are checked with the **Deposit check** button on GW's jobs board. It
+  reads the HELD entries and the Barefoot invoices in Xero, and its "Mark
+  booked" turns a paid HELD entry into BOOKED. The website follows by itself.
+- The deposit due date is in the calendar entry and on the invoice in Xero. It
+  is **not** kept in `availability.json` (the file is public).
+- Nothing releases a hold automatically: GW decides, in the calendar.
+- If an invoice covers only part of an open block, split the calendar entry:
+  the invoiced days `HELD`, the rest `AVAILABLE`. (If they overlap anyway, the
+  held fishing days win and come out of the open block.)
 - The summary bar is counted in days, not windows: "% booked" is booked days out
   of all days listed, "N of M days still open" is open days. A held window is
   neither. The auto-reply does the same sum, so the email and the site agree.
@@ -62,9 +126,8 @@ pending** on the website and in the auto-reply until the deposit lands or the
 - **No client names** in `availability.json`, the pages, the auto-reply or a
   commit message. The JSON and this GitHub repo are public. Dates and status
   only. Client names and trip details live in the Barefoot calendar and nowhere
-  else. The script refuses to build if a
-  window carries any field other than trip, start, end, status.
-- Set `"updated"` to the day of the change.
+  else. `build_availability.py` refuses to build if a window carries any field
+  other than trip, start, end, status.
 - Most visitors are on a phone: look at any change to the date list, the tiles
   or the enquiry form at phone width before it goes live.
 
@@ -77,8 +140,9 @@ them, and `api/enquiry.js` refuses an enquiry without them.
 Each enquirer gets an automatic reply (`autoReplyText` in `api/enquiry.js`):
 greeting, the open dates per trip, the "% booked" line, the price guide (boat
 only, then full package), what to send back, sign-off. Dates come from
-`assets/availability.json` and prices from `assets/pricing.json`, both read
-live, so the email follows the website.
+`/api/availability` (the Barefoot calendar; the saved copy in
+`assets/availability.json` if that cannot be read) and prices from
+`assets/pricing.json`, both read live, so the email follows the website.
 
 - An enquiry sent from the fly page gets the fly price table. Every other
   enquiry gets the lure table. Never both: fly anglers and lure anglers are

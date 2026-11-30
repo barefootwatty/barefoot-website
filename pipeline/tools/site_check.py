@@ -14,6 +14,9 @@ Weekly health check for barefootfishingsafaris.com.au, run by GitHub Actions
   * the prices on the live site are not the ones in this repo, or the price
     tables on the pages are not the ones in assets/pricing.json (the enquiry
     auto-reply quotes that file, so the email and the website would disagree)
+  * the live site is not reading trip dates from the Barefoot calendar (it would
+    be showing the saved copy in assets/availability.json, which goes stale), or
+    the dates tests fail (pipeline/tools/test_dates.js)
 
 Silent when everything is fine.
 """
@@ -151,10 +154,11 @@ for url in ("https://www.barefootfishingsafaris.com.au/", "https://barefootoutdo
     if s != 200:
         problems.append(f"{url} -> {s}")
 
-# 6. the live site is serving this repo's trip dates. The auto-reply email reads
-# the live file, so a deploy that silently failed would leave both the pages
-# and the emails quoting old availability. A push takes a minute or so to go
-# live, so give it a few goes before calling it a problem.
+# 6. the live site is serving this repo's saved copy of the trip dates. It is
+# what visitors and the auto-reply fall back to if the calendar cannot be read
+# (check 8), so a deploy that silently failed would leave that fallback stale.
+# A push takes a minute or so to go live, so give it a few goes before calling
+# it a problem.
 import json
 SITE_DIR = os.path.join(HERE, "..", "..")
 want = json.load(open(os.path.join(SITE_DIR, "assets", "availability.json"), encoding="utf-8"))
@@ -179,7 +183,7 @@ for attempt in range(8):
         pass
     time.sleep(20)
 if not dates_live:
-    problems.append("the trip dates on the live site do not match assets/availability.json in the repo "
+    problems.append("the saved trip dates on the live site do not match assets/availability.json in the repo "
                     "(the last deploy may not have gone through)")
 
 # 7. prices. The auto-reply email reads assets/pricing.json live, and the price
@@ -203,11 +207,19 @@ if not prices_live:
     problems.append("the prices on the live site do not match assets/pricing.json in the repo "
                     "(the last deploy may not have gone through)")
 
+# 8. trip dates. The pages and the auto-reply ask /api/availability, which reads
+# the Barefoot calendar. If it cannot, they quietly show the saved copy, which
+# is right on the day it was saved and wrong a booking later.
+import dates_check
+link_problems, link_note = dates_check.calendar_link(BASE)
+test_problems, test_note = dates_check.tests(SITE_DIR)
+problems += link_problems + test_problems
+
 if problems:
     print("PROBLEMS FOUND:")
     print("\n".join(" - " + p for p in problems))
     sys.exit(1)
 held = sum(1 for w in want["windows"] if w["status"] == "held")
 print(f"all good: {len(locs)} pages, old links, form, certificate ({days} days left), "
-      f"live trip dates match the repo (updated {want['updated']}, {held} held), "
-      f"live prices match the repo ({want_prices['season']})")
+      f"saved trip dates match the repo (updated {want['updated']}, {held} held), "
+      f"live prices match the repo ({want_prices['season']}), {link_note}, {test_note}")

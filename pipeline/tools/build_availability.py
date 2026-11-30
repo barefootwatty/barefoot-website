@@ -4,6 +4,16 @@ Rewrite the availability blocks on the website from assets/availability.json.
 
     python3 pipeline/tools/build_availability.py .      (run inside the website folder)
 
+Since Dec 2026 the Barefoot Google Calendar is where trip dates really live. The
+live site asks /api/availability (api/availability.js reads the calendar) and the
+page script (assets/enquiry.js) redraws these blocks from the answer. So what this
+script builds is the SAVED COPY: what a visitor sees for the first instant, what
+search engines read, and what stays on screen if the calendar cannot be read.
+To change a date, change the calendar entry, not availability.json. To refresh the
+saved copy from the calendar, run pipeline/tools/sync_availability.py (it calls this).
+The page script draws the same HTML as this file, line for line: change one and you
+must change the other (pipeline/tools/test_dates.js fails if they differ).
+
 This is the only copy of the script: it lives in the repo so it works the same
 on the Mac and in a cloud session. The one argument is the folder that holds
 index.html. Only the text between
@@ -18,8 +28,9 @@ STATUS VALUES (set per window in availability.json)
 
 The deposit due date is NOT kept in availability.json (taken out 30 Nov 2026):
 the file is public and no page or email ever used it. The due date is on the
-invoice in Xero. Each run of this script lists every held window, as a nudge to
-check those deposits. Nothing releases a hold automatically: a person decides.
+invoice in Xero and in the calendar entry. Each run of this script lists every
+held window. Deposits are checked with the Deposit check button on GW's jobs
+board. Nothing releases a hold automatically: only GW does, in the calendar.
 
 The summary bar is counted in days, not windows: "% booked" is booked days
 out of all days listed, and "N of M days still open" is open days. A held
@@ -210,8 +221,8 @@ def main():
 
     held = [w for w in av["windows"] if w["status"] == "held"]
     for w in held:
-        print(f"HELD: {w['start']} to {w['end']} — check the deposit on the Xero invoice. "
-              "Paid? set booked. Overdue and not paid? chase it or set open.")
+        print(f"HELD in the saved copy: {w['start']} to {w['end']}. The live site follows the calendar; "
+              "GW checks deposits with the Deposit check button on his jobs board.")
     print(f"done: {changed} page(s) rewritten, {len(held)} window(s) held")
 
 

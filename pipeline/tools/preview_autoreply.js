@@ -32,6 +32,10 @@ function fetch(url, opts) {
     sent.push(JSON.parse(opts.body));
     return Promise.resolve({ ok: true, text: function () { return Promise.resolve(""); } });
   }
+  // The live dates (the Barefoot calendar) can't be reached from here, so the
+  // preview shows the saved copy in assets/availability.json, as the real
+  // function does when the calendar can't be read.
+  if (url === "https://preview.invalid/api/availability") return Promise.resolve({ ok: false, status: 404 });
   var m = /^https:\/\/preview\.invalid\/(assets\/[a-z]+\.json)$/.exec(url);
   if (!m) throw new Error("unexpected fetch: " + url);
   if (mode === "noprices" && m[1] === "assets/pricing.json") return Promise.resolve({ ok: false, status: 404 });
