@@ -33,14 +33,16 @@
 
   var clockOn = false;
   function clock(){
-    // "head-clock" is the strip in the page header. It shows this same countdown in short form, and hides whenever this one does.
+    // "head-clock" is the countdown clock in the page header. It shows this same countdown as four tiles
+    // (days, hrs, min, sec) with the words either side, and hides whenever this one does.
     var el = $('founding-clock'), head = $('head-clock');
     if (!el || !shop) return;
     if (!live.open) { el.hidden = true; if (head) head.hidden = true; return; }
     var two = function(n){ return (n < 10 ? '0' : '') + n; };
-    var brief = function(ms){
-      var s = Math.floor(ms / 1000);
-      return '<b class="hc-keep">' + Math.floor(s / 86400) + 'd ' + two(Math.floor(s % 86400 / 3600)) + 'h ' + two(Math.floor(s % 3600 / 60)) + 'm ' + two(s % 60) + 's</b>';
+    var tiles = function(ms){
+      var s = Math.floor(ms / 1000), d = Math.floor(s / 86400);
+      var tile = function(n, word){ return '<span class="hc-tile"><b>' + two(n) + '</b> <i>' + word + '</i></span> '; };
+      return ' <span class="hc-tiles">' + tile(d, d === 1 ? 'day' : 'days') + tile(Math.floor(s % 86400 / 3600), 'hrs') + tile(Math.floor(s % 3600 / 60), 'min') + tile(s % 60, 'sec') + '</span> ';
     };
     var time = function(ms){
       var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
@@ -57,13 +59,13 @@
         var showCount = live.foundingLeft > 0 && live.foundingLeft < shop.founding_count_below;
         var count = showCount ? '<span class="fc-count">' + countWords + '</span> ' : '';
         html = count + 'Founding price ends in ' + time(ms) + ', or when the first ' + shop.founding_limit + ' rods are gone.';
-        top = 'Founding price ends in ' + brief(ms) + (showCount ? ' <span class="hc-dot">&middot;</span> <span class="hc-keep hc-line"><b>' + live.foundingLeft + '</b> Founding ' + (live.foundingLeft === 1 ? 'rod' : 'rods') + ' left</span>' : '');
+        top = '<span class="hc-lead">Founding price ends in</span>' + tiles(ms) + (showCount ? '<span class="hc-tail"><b>' + live.foundingLeft + '</b> Founding ' + (live.foundingLeft === 1 ? 'rod' : 'rods') + ' left</span>' : '');
       }
     } else {
       var by = shop.christmas_order_by ? Date.parse(shop.christmas_order_by) : NaN, left = by - Date.now();
       if (left > 0) {
         html = 'Order in the next ' + time(left) + ' for Parcel Post before Christmas.';
-        top = '<span class="hc-long">Order in the next ' + brief(left) + ' <span class="hc-keep hc-line">for Parcel Post before Christmas</span></span>';
+        top = '<span class="hc-lead">Order in the next</span>' + tiles(left) + '<span class="hc-tail hc-long">for Parcel Post before Christmas</span>';
       }
     }
     el.hidden = !html;
