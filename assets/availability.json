@@ -8,11 +8,11 @@
     "bynoe": { "name": "Barra & bluewater", "place": "Bynoe & Dundee", "loc": "Bynoe", "page": "dundee-bynoe-barra-bluewater" }
   },
   "windows": [
-    { "trip": "runoff", "start": "2027-03-18", "end": "2027-03-20", "status": "held" },
+    { "trip": "runoff", "start": "2027-03-18", "end": "2027-03-20", "status": "booked" },
     { "trip": "runoff", "start": "2027-03-21", "end": "2027-03-26", "status": "booked" },
     { "trip": "runoff", "start": "2027-04-03", "end": "2027-04-06", "status": "booked" },
     { "trip": "runoff", "start": "2027-04-07", "end": "2027-04-11", "status": "open" },
-    { "trip": "runoff", "start": "2027-05-02", "end": "2027-05-04", "status": "held" },
+    { "trip": "runoff", "start": "2027-05-02", "end": "2027-05-04", "status": "booked" },
     { "trip": "runoff", "start": "2027-05-06", "end": "2027-05-09", "status": "open" },
     { "trip": "bynoe", "start": "2027-05-30", "end": "2027-06-01", "status": "open" },
     { "trip": "bynoe", "start": "2027-06-02", "end": "2027-06-06", "status": "booked" },
