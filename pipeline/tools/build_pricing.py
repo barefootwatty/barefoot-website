@@ -10,8 +10,9 @@ assets/pricing.json is the one place trip prices live. The enquiry auto-reply
 pages, so the email and the website cannot quote different money.
 
 On each page listed under "pages" in the file it rewrites:
-  * everything between the <!-- PRICE:TABLE --> markers (both packages, what
-    each includes, the tables and the footnote under them)
+  * everything between the <!-- PRICE:TABLE --> markers (both packages in the
+    order the file lists them, what each includes, who it suits if the file
+    says, the tables and the footnote under them)
   * the "Price guide — <season>" line above the tables
   * the "Boat-only from $X pp · fully catered from $Y pp." line
   * the "From $X AUD" spec tile near the top of the page
@@ -43,6 +44,7 @@ FOOT_STYLE = "color:var(--slate);font-size:.85rem;margin-top:1.4rem"
 TOP_KEYS = {"_readme", "updated", "season", "tables"}
 TABLE_KEYS = {"pages", "columns", "footnote", "packages"}
 PACKAGE_KEYS = {"key", "name", "note", "includes", "rows"}
+PACKAGE_OPTIONAL = {"suits"}   # one line under the inclusions: who the package is mainly for
 ROW_KEYS = {"days", "nights", "prices", "most_booked"}
 
 
@@ -72,8 +74,10 @@ def build_block(table):
                 f'    <p class="pricenote">{esc(pkg["note"])}</p>',
                 '    <ul class="checklist">']
         out += [f"      <li>{esc(item)}</li>" for item in pkg["includes"]]
-        out += ['    </ul>',
-                '    <div class="pricetable grouped">',
+        out.append('    </ul>')
+        if pkg.get("suits"):
+            out.append(f'    <p class="pricenote">{esc(pkg["suits"])}</p>')
+        out += ['    <div class="pricetable grouped">',
                 '      <table>',
                 f'        <thead><tr><th>Nights</th>{head}</tr></thead>',
                 '        <tbody>']
@@ -154,9 +158,11 @@ def check(pr):
             continue
         for pkg in t["packages"]:
             where = f'{name} {pkg.get("name", pkg["key"])}'
-            extra = set(pkg) - PACKAGE_KEYS
+            extra = set(pkg) - PACKAGE_KEYS - PACKAGE_OPTIONAL
             if extra:
                 errors.append(f"{where}: unexpected field(s) {sorted(extra)} — this file is public, prices only")
+            if "suits" in pkg and (not isinstance(pkg["suits"], str) or not pkg["suits"].strip()):
+                errors.append(f'{where}: "suits" must be a sentence, or left out')
             if PACKAGE_KEYS - set(pkg):
                 errors.append(f"{where}: missing {sorted(PACKAGE_KEYS - set(pkg))}")
                 continue

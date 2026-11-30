@@ -81,12 +81,12 @@ live, so the email follows the website.
 - An enquiry sent from the fly page gets the fly price table. Every other
   enquiry gets the lure table. Never both: fly anglers and lure anglers are
   different customers. The page is known from the form's `data-source`.
-- In the email boat only comes first and the full package last, with a line
-  saying the full package is aimed mainly at overseas guests, that Australian
-  guests can easily sort their own meals and accommodation with Watty's
-  guidance, and that Australian crews are welcome to it too (GW, 30 Nov 2026).
-  The pages keep their own order (full package first) and do not carry that
-  line.
+- Boat only comes first and the full package last, with a line saying the
+  full package is aimed mainly at overseas guests, that Australian guests can
+  easily sort their own meals and accommodation with Watty's guidance, and
+  that Australian crews are welcome to it too (GW, 30 Nov 2026). The order and
+  that line come from `assets/pricing.json` (package order, and the `suits`
+  field), so the email and the pages show the same thing.
 - If the price file cannot be read, the reply still goes, with dates only.
 - The wording is GW's. Change a sentence only with his say-so.
 - To see the exact email without sending one (a real test enquiry lands in
@@ -115,6 +115,9 @@ reads the JSON live, so it follows the site.
 
 - Two tables. `lure` is on the run-off and Bynoe/Dundee pages (groups of 4, 3
   and 2). `fly` is on the fly page (2 anglers or 1).
+- Packages appear in the order the file lists them, on the pages and in the
+  email: boat only, then full package. `suits` is an optional line shown under
+  a package's inclusions saying who it is mainly for. The wording is GW's.
 - Every figure is whole AUD dollars per person, GST included
   (`booking-terms.html`: all prices include GST). Type the figure GW gave.
   Nothing is worked out by formula, and a price is never invented or changed

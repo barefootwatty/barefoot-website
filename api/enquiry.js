@@ -86,26 +86,21 @@ const money = (n) => "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 // and are never pitched together: an enquiry sent from the fly page gets the
 // fly table, every other enquiry gets the lure one. Never both.
 //
-// In the email boat only comes first and the full package last, with a line
-// saying who the full package is mainly for (GW, 30 Nov 2026). The pages keep
-// their own order: this is about the email only.
+// Packages come in the order the file lists them (boat only first, full
+// package last, GW 30 Nov 2026), each with its "suits" line if it has one: the
+// same order and the same words as the pages.
 //
 // Plain text, read mostly on phones: one short line per row, the prices
 // across it in the order given above the first row. No padded columns
 // (mail apps use proportional fonts, so they would not line up anyway).
-const EMAIL_PACKAGE_ORDER = ["boat", "full"];
-const FULL_PACKAGE_WHO = "This one's aimed mainly at guests coming from overseas. If you're in Australia, meals and somewhere to stay are easy to sort yourself. I'll point you to the good options. Aussie crews who'd rather have the lot taken care of are welcome to it too.";
-
 async function priceGuideText(host, source) {
   const r = await fetch(`https://${host}/assets/pricing.json`);
   if (!r.ok) throw new Error(`pricing.json ${r.status}`);
   const pr = await r.json();
   const t = pr.tables[/fly/i.test(source) ? "fly" : "lure"];
-  const packages = [...t.packages].sort(
-    (a, b) => EMAIL_PACKAGE_ORDER.indexOf(a.key) - EMAIL_PACKAGE_ORDER.indexOf(b.key));
-  const blocks = packages.map((p) => {
+  const blocks = t.packages.map((p) => {
     const lines = [p.name.toUpperCase(), p.note, ...p.includes.map((i) => `  • ${i}`), "",
-      ...(p.key === "full" ? [FULL_PACKAGE_WHO, ""] : []),
+      ...(p.suits ? [p.suits, ""] : []),
       "Per person, in this order:", t.columns.join(" / ")];
     let days = null;
     for (const row of p.rows) {

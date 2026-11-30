@@ -1,5 +1,5 @@
 {
-  "_readme": "THE ONE PLACE TRIP PRICES LIVE. Change a figure here, then, inside the website folder, run: python3 pipeline/tools/build_pricing.py . — it rewrites the price tables, the 'from' prices and the search-engine price range on the run-off, Bynoe/Dundee and fly pages. The enquiry auto-reply email reads this file live, so it is right as soon as the site deploys. Every figure is whole AUD dollars per person, GST included, one figure per column, in the order of 'columns'. Type the figure GW gave: nothing here is worked out by formula. 'lure' is the table on the run-off and Bynoe/Dundee pages and in the email to everyone except fly enquiries; 'fly' is the fly page's table and goes only to enquiries sent from the fly page. NOTHING PRIVATE in this file, it is public: prices, package names and what is included, nothing else.",
+  "_readme": "THE ONE PLACE TRIP PRICES LIVE. Change a figure here, then, inside the website folder, run: python3 pipeline/tools/build_pricing.py . — it rewrites the price tables, the 'from' prices and the search-engine price range on the run-off, Bynoe/Dundee and fly pages. The enquiry auto-reply email reads this file live, so it is right as soon as the site deploys. Every figure is whole AUD dollars per person, GST included, one figure per column, in the order of 'columns'. Type the figure GW gave: nothing here is worked out by formula. 'lure' is the table on the run-off and Bynoe/Dundee pages and in the email to everyone except fly enquiries; 'fly' is the fly page's table and goes only to enquiries sent from the fly page. Packages appear in the order listed here, on the pages and in the email. 'suits' is an optional line under a package's inclusions saying who it is mainly for; the wording is GW's. NOTHING PRIVATE in this file, it is public: prices, package names and what is included, nothing else.",
   "updated": "2026-11-30",
   "season": "2027/28 bookings",
   "tables": {
@@ -8,29 +8,6 @@
       "columns": ["Group of 4", "Group of 3", "Group of 2"],
       "footnote": "Solo (1-angler) private trips available on request. Alcoholic & soft drinks not included.",
       "packages": [
-        {
-          "key": "full",
-          "name": "Full Package",
-          "note": "Everything sorted — just bring yourself.",
-          "includes": [
-            "Guiding, all fishing gear & tackle",
-            "All meals on tour",
-            "All accommodation on tour",
-            "Use of the Barefoot courtesy ute — before, during & after your trip"
-          ],
-          "rows": [
-            { "days": 3, "nights": 3, "prices": [3925, 4352, 4842] },
-            { "days": 3, "nights": 4, "prices": [4390, 4817, 5307] },
-            { "days": 4, "nights": 4, "prices": [5078, 5648, 6301] },
-            { "days": 4, "nights": 5, "prices": [5543, 6113, 6766] },
-            { "days": 5, "nights": 5, "prices": [6231, 6943, 7760] },
-            { "days": 5, "nights": 6, "prices": [6696, 7408, 8225] },
-            { "days": 6, "nights": 6, "prices": [7385, 8239, 9219] },
-            { "days": 6, "nights": 7, "prices": [7850, 8704, 9684] },
-            { "days": 7, "nights": 7, "prices": [8538, 9535, 10678] },
-            { "days": 7, "nights": 8, "prices": [9003, 10000, 11143] }
-          ]
-        },
         {
           "key": "boat",
           "name": "Boat Only",
@@ -52,6 +29,30 @@
             { "days": 7, "nights": 7, "prices": [5178, 6175, 7318] },
             { "days": 7, "nights": 8, "prices": [5643, 6640, 7783] }
           ]
+        },
+        {
+          "key": "full",
+          "name": "Full Package",
+          "note": "Everything sorted — just bring yourself.",
+          "includes": [
+            "Guiding, all fishing gear & tackle",
+            "All meals on tour",
+            "All accommodation on tour",
+            "Use of the Barefoot courtesy ute — before, during & after your trip"
+          ],
+          "suits": "This one's aimed mainly at guests coming from overseas. If you're in Australia, meals and somewhere to stay are easy to sort yourself. I'll point you to the good options. Aussie crews who'd rather have the lot taken care of are welcome to it too.",
+          "rows": [
+            { "days": 3, "nights": 3, "prices": [3925, 4352, 4842] },
+            { "days": 3, "nights": 4, "prices": [4390, 4817, 5307] },
+            { "days": 4, "nights": 4, "prices": [5078, 5648, 6301] },
+            { "days": 4, "nights": 5, "prices": [5543, 6113, 6766] },
+            { "days": 5, "nights": 5, "prices": [6231, 6943, 7760] },
+            { "days": 5, "nights": 6, "prices": [6696, 7408, 8225] },
+            { "days": 6, "nights": 6, "prices": [7385, 8239, 9219] },
+            { "days": 6, "nights": 7, "prices": [7850, 8704, 9684] },
+            { "days": 7, "nights": 7, "prices": [8538, 9535, 10678] },
+            { "days": 7, "nights": 8, "prices": [9003, 10000, 11143] }
+          ]
         }
       ]
     },
@@ -60,29 +61,6 @@
       "columns": ["2 anglers", "1 angler"],
       "footnote": "Alcoholic & soft drinks not included. Depending on your package, meals and accommodation may or may not be included.",
       "packages": [
-        {
-          "key": "full",
-          "name": "Full Package",
-          "note": "Everything sorted — just bring yourself.",
-          "includes": [
-            "Guiding & all fly fishing gear",
-            "All meals on tour",
-            "All accommodation on tour",
-            "Use of the Barefoot courtesy ute — before, during & after your trip"
-          ],
-          "rows": [
-            { "days": 3, "nights": 3, "prices": [4842, 7263] },
-            { "days": 3, "nights": 4, "prices": [5307, 7961] },
-            { "days": 4, "nights": 4, "prices": [6301, 9452] },
-            { "days": 4, "nights": 5, "prices": [6766, 10149] },
-            { "days": 5, "nights": 5, "prices": [7760, 11640] },
-            { "days": 5, "nights": 6, "prices": [8225, 12338] },
-            { "days": 6, "nights": 6, "prices": [9219, 13829] },
-            { "days": 6, "nights": 7, "prices": [9684, 14526] },
-            { "days": 7, "nights": 7, "prices": [10678, 16017] },
-            { "days": 7, "nights": 8, "prices": [11143, 16715] }
-          ]
-        },
         {
           "key": "boat",
           "name": "Boat Only",
@@ -103,6 +81,30 @@
             { "days": 6, "nights": 7, "prices": [6804, 10206] },
             { "days": 7, "nights": 7, "prices": [7318, 10977] },
             { "days": 7, "nights": 8, "prices": [7783, 11675] }
+          ]
+        },
+        {
+          "key": "full",
+          "name": "Full Package",
+          "note": "Everything sorted — just bring yourself.",
+          "includes": [
+            "Guiding & all fly fishing gear",
+            "All meals on tour",
+            "All accommodation on tour",
+            "Use of the Barefoot courtesy ute — before, during & after your trip"
+          ],
+          "suits": "This one's aimed mainly at guests coming from overseas. If you're in Australia, meals and somewhere to stay are easy to sort yourself. I'll point you to the good options. Aussie crews who'd rather have the lot taken care of are welcome to it too.",
+          "rows": [
+            { "days": 3, "nights": 3, "prices": [4842, 7263] },
+            { "days": 3, "nights": 4, "prices": [5307, 7961] },
+            { "days": 4, "nights": 4, "prices": [6301, 9452] },
+            { "days": 4, "nights": 5, "prices": [6766, 10149] },
+            { "days": 5, "nights": 5, "prices": [7760, 11640] },
+            { "days": 5, "nights": 6, "prices": [8225, 12338] },
+            { "days": 6, "nights": 6, "prices": [9219, 13829] },
+            { "days": 6, "nights": 7, "prices": [9684, 14526] },
+            { "days": 7, "nights": 7, "prices": [10678, 16017] },
+            { "days": 7, "nights": 8, "prices": [11143, 16715] }
           ]
         }
       ]
