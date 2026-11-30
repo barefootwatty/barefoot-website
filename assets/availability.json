@@ -9,9 +9,9 @@
   },
   "windows": [
     { "trip": "runoff", "start": "2027-03-18", "end": "2027-03-20", "status": "booked" },
-    { "trip": "runoff", "start": "2027-03-21", "end": "2027-03-26", "status": "booked" },
+    { "trip": "runoff", "start": "2027-03-21", "end": "2027-03-26", "status": "open" },
     { "trip": "runoff", "start": "2027-04-03", "end": "2027-04-06", "status": "booked" },
-    { "trip": "runoff", "start": "2027-04-07", "end": "2027-04-11", "status": "open" },
+    { "trip": "runoff", "start": "2027-04-07", "end": "2027-04-11", "status": "held" },
     { "trip": "runoff", "start": "2027-05-02", "end": "2027-05-04", "status": "booked" },
     { "trip": "runoff", "start": "2027-05-06", "end": "2027-05-09", "status": "open" },
     { "trip": "bynoe", "start": "2027-05-30", "end": "2027-06-01", "status": "open" },
@@ -24,6 +24,7 @@
     { "trip": "bynoe", "start": "2027-09-10", "end": "2027-09-17", "status": "booked" },
     { "trip": "bynoe", "start": "2027-10-24", "end": "2027-10-27", "status": "booked" },
     { "trip": "bynoe", "start": "2027-10-28", "end": "2027-10-31", "status": "booked" },
-    { "trip": "bynoe", "start": "2027-11-22", "end": "2027-11-29", "status": "open" }
+    { "trip": "bynoe", "start": "2027-11-22", "end": "2027-11-25", "status": "open" },
+    { "trip": "bynoe", "start": "2027-11-26", "end": "2027-11-29", "status": "open" }
   ]
 }

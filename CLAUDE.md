@@ -26,6 +26,12 @@ operators. That covers files, commit messages and branch names.
 - Every page is plain static HTML. The generated ones are produced by the
   scripts in `pipeline/tools/` and **committed already built**.
 - `pipeline/` and `.github/` never reach the live site (see `.vercelignore`).
+- **Vercel:** team `barra-brain`, project `barefoot-website`. GW's Claude has a
+  Vercel connector (connected 30 Nov 2026). Use it to look at deployments,
+  settings and the login-protected preview links yourself, instead of sending
+  GW links to check. If it says the team is not authorised, send GW the
+  one-tap approval link it offers. Don't rename the team's web address: the
+  Walkabout shop's Google stock link is tied to it.
 - GW's Mac has a working copy at `~/Claude/Projects/Barefoot Website Rebuild/`
   (`site/` = this repo, plus `tools/` and `transcripts-master/`). A Drive backup
   sits in "Barefoot Fishing website build 2025 / project-backup". **This repo
