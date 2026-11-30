@@ -1106,3 +1106,15 @@ figure.kitlead{margin:0}
   .readcol h2+.who{text-align:center}
   .splitband:not(:has(picture)) h2{text-align:center;text-wrap:balance}
 }
+
+/* ---- Sub-hero options (30 Nov 2026), first used on walkabout.html ----
+   "oneline": the headline runs the full width of the page instead of stopping at 22 characters,
+   so on a tablet or computer it sits on one line with no empty half beside it. On a phone it
+   still wraps.
+   Texture: add "bandphoto" beside "subhero" and put a <picture class="band-bg"> first inside it,
+   the same markup as any photo band. A real photo then shows faintly through the navy. The navy
+   here is a touch heavier than on a .bandphoto section, and the eyebrow takes the photo-hero
+   shadow, because a sub-hero carries small copper words that must stay readable. */
+.subhero.oneline h1{max-width:none}
+.subhero.bandphoto::before{background:linear-gradient(120deg,rgba(22,49,78,.93),rgba(22,49,78,.8))}
+.subhero.bandphoto .eyebrow{text-shadow:0 1px 10px rgba(0,0,0,.55)}
