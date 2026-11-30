@@ -238,6 +238,8 @@
     if ($('kit-shirt')) $('kit-shirt').addEventListener('change', build);
     $('cart-go').addEventListener('click', function(){
       var go = this; go.disabled = true; go.textContent = 'Opening checkout…';
+      // Meta pixel: a checkout has started, with the order panel total. It only tells Facebook; it can never hold up or stop the checkout.
+      try { if (typeof fbq === 'function') fbq('track', 'InitiateCheckout', {value: parseFloat($('cart-total').textContent.replace(/[^0-9.]/g, '')) || 0, currency: 'AUD'}); } catch (e) {}
       fetch('/api/walkabout-checkout', {method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({from: location.pathname.replace(/\.html$/, ''), region: $('cart-region').value, waitlist: $('cart-waitlist').checked,
           items: Object.keys(cart).map(function(s){ return {sku:s, qty:cart[s]}; })})})

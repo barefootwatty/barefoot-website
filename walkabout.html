@@ -16,6 +16,24 @@
 <meta property="og:url" content="https://barefootfishingsafaris.com.au/walkabout">
 <meta property="og:image" content="https://barefootfishingsafaris.com.au/assets/img/walkabout-share.jpg">
 <meta property="og:locale" content="en_AU">
+<!-- Meta Pixel: lets Facebook and Instagram ads see visits and sales on the Walkabout pages. Walkabout pages only. -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2251866841589597');
+fbq('track', 'PageView');
+fbq('track', 'ViewContent', {content_name: 'Walkabout', currency: 'AUD'});
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscript=1"
+/></noscript>
+<!-- End Meta Pixel -->
 </head>
 <body class="has-sectionnav">
 
@@ -665,6 +683,6 @@ document.addEventListener('click', function(e){
   box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=14" defer></script>
+<script src="assets/walkabout-shop.js?v=15" defer></script>
 </body>
 </html>

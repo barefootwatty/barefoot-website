@@ -16,6 +16,36 @@
 <meta property="og:locale" content="en_AU">
 <link rel="icon" type="image/png" href="assets/fish-icon.png">
 <link rel="stylesheet" href="styles.css?v=30">
+<!-- Meta Pixel: lets Facebook and Instagram ads see visits and sales on the Walkabout pages. Walkabout pages only. -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2251866841589597');
+fbq('track', 'PageView');
+/* One order is counted once: refreshing this page must not count it again (remembered for this browser tab).
+   A deposit for the next batch lands here with ?deposit=1 and counts as a Lead, not a Purchase. */
+(function(){
+  try {
+    var deposit = /[?&]deposit=1/.test(location.search);
+    var key = deposit ? 'walkabout-pixel-lead' : 'walkabout-pixel-purchase';
+    var seen = false;
+    try { seen = sessionStorage.getItem(key) === '1'; } catch (e) {}
+    if (seen || typeof fbq !== 'function') return;
+    fbq('track', deposit ? 'Lead' : 'Purchase', {currency: 'AUD', content_name: 'Walkabout'});
+    try { sessionStorage.setItem(key, '1'); } catch (e) {}
+  } catch (e) {}
+})();
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscript=1"
+/></noscript>
+<!-- End Meta Pixel -->
 </head>
 <body>
 
