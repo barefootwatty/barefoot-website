@@ -1112,9 +1112,24 @@ figure.kitlead{margin:0}
    so on a tablet or computer it sits on one line with no empty half beside it. On a phone it
    still wraps.
    Texture: add "bandphoto" beside "subhero" and put a <picture class="band-bg"> first inside it,
-   the same markup as any photo band. A real photo then shows faintly through the navy. The navy
-   here is a touch heavier than on a .bandphoto section, and the eyebrow takes the photo-hero
-   shadow, because a sub-hero carries small copper words that must stay readable. */
+   the same markup as any photo band. A real photo then shows through the navy: the navy is
+   heaviest on the left, where the words start, and lets more of the photo through to the right.
+   A second, near-solid strip of navy sits across the top so the small copper eyebrow keeps its contrast.
+   The words take the photo-hero shadows so they stay readable.
+   Two knobs on the section say which part of the photo shows: style="--bgpos:50% 26%" for
+   tablet and computer, and "--bgpos-phone:72% 50%" for a phone (across, then down). */
 .subhero.oneline h1{max-width:none}
-.subhero.bandphoto::before{background:linear-gradient(120deg,rgba(22,49,78,.93),rgba(22,49,78,.8))}
+.subhero.bandphoto::before{background:
+  linear-gradient(180deg,rgba(22,49,78,.72) 0,rgba(22,49,78,.72) 84px,rgba(22,49,78,0) 150px),
+  linear-gradient(100deg,rgba(22,49,78,.93) 0%,rgba(22,49,78,.85) 35%,rgba(22,49,78,.6) 100%)}
+.subhero.bandphoto .band-bg img{object-position:var(--bgpos,50% 50%)}
 .subhero.bandphoto .eyebrow{text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.subhero.bandphoto h1{text-shadow:0 2px 22px rgba(0,0,0,.4)}
+.subhero.bandphoto p{text-shadow:0 1px 12px rgba(0,0,0,.5)}
+@media(max-width:600px){
+  .subhero.bandphoto .band-bg img{object-position:var(--bgpos-phone,var(--bgpos,50% 50%))}
+  /* a phone's eyebrow wraps to two lines and the banner is narrow, so the top strip runs deeper and the right side stays darker */
+  .subhero.bandphoto::before{background:
+    linear-gradient(180deg,rgba(22,49,78,.74) 0,rgba(22,49,78,.74) 104px,rgba(22,49,78,0) 170px),
+    linear-gradient(100deg,rgba(22,49,78,.93) 0%,rgba(22,49,78,.86) 40%,rgba(22,49,78,.68) 100%)}
+}
