@@ -293,9 +293,8 @@ section.navy .eyebrow{color:var(--copper)}
 .splitband{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,4vw,3.5rem);align-items:center}
 .splitband .media figure.shot{margin:0}
 .splitband.flip .media{order:-1}
-/* A split band whose photo is not there yet: the copy runs on its own at reading width */
-.splitband.solo{grid-template-columns:1fr}
-.splitband.solo>.copy{max-width:760px}
+/* A split band with no photo in it runs as one centred reading column by itself:
+   see "Reading column" at the foot of this file. */
 @media(max-width:900px){
   .splitband{grid-template-columns:1fr;gap:1.8rem}
   .splitband.flip .media{order:0}
@@ -1080,3 +1079,30 @@ figure.kitlead{margin:0}
 /* A plain dot-point list, for lines that aren't selling points (returns). */
 .dotlist{margin:.6rem 0 1.2rem;padding-left:1.2rem;display:grid;gap:.35rem}
 .dotlist li{font-size:.95rem}
+
+/* ---- Reading column (30 Nov 2026). A block with no photo beside it runs as ONE centred
+   column at reading width, so neither side of the page sits empty and nothing looks missing.
+   - Add "readcol" to a .section-head, .plainquotes or .faq.
+   - A split band (.splitband) with no <picture> in it does the same by itself: its copy, and
+     any card that sat beside the copy, stack in the one column. Put a photo into the band and
+     it goes back to side by side. Nothing else needs changing, and there is no "no photo" class.
+   - From tablet width up the H2 is centred. Body copy and dot points stay left-aligned inside
+     the column so they stay easy to read. On a phone the words sit as they always did.
+   - The last block in a band drops its own bottom margin, so the space above and below is even. */
+:root{--readw:760px}
+.readcol{max-width:var(--readw);margin-left:auto;margin-right:auto}
+.wrap>.readcol:last-child,
+.wrap>.readcol:last-child>:last-child,
+.wrap>.readcol:last-child>:last-child>:last-child{margin-bottom:0}
+/* Split band holding only its copy. Works in every browser. */
+.splitband>.copy:only-child{grid-column:1/-1;width:100%;max-width:var(--readw);justify-self:center}
+.splitband>.copy:only-child>:last-child{margin-bottom:0}
+/* Split band with no photo anywhere in it (copy plus a card, say). These two rules stand alone
+   on purpose: a browser too old for :has() skips them and shows the band side by side. */
+.splitband:not(:has(picture)){grid-template-columns:minmax(0,var(--readw));justify-content:center;gap:1.4rem}
+.splitband:not(:has(picture))>:last-child>:last-child{margin-bottom:0}
+@media(min-width:761px){
+  .readcol h2,.splitband>.copy:only-child h2{text-align:center;text-wrap:balance}
+  .readcol h2+.who{text-align:center}
+  .splitband:not(:has(picture)) h2{text-align:center;text-wrap:balance}
+}
