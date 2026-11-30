@@ -17,7 +17,7 @@
 //
 // Each enquirer also gets an automatic reply listing the open dates (plus one
 // line per trip for any dates held on an unpaid deposit), then the price guide
-// (full package and boat only). Dates come from assets/availability.json and
+// (boat only first, full package last). Dates come from assets/availability.json and
 // prices from assets/pricing.json, the same two files the pages are built from.
 // That needs the From address on a domain verified in Resend — the Barefoot domain
 // was verified 25 Oct 2026 (records resend._domainkey, send, rsend in GoDaddy).
@@ -86,16 +86,26 @@ const money = (n) => "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 // and are never pitched together: an enquiry sent from the fly page gets the
 // fly table, every other enquiry gets the lure one. Never both.
 //
+// In the email boat only comes first and the full package last, with a line
+// saying who the full package is mainly for (GW, 30 Nov 2026). The pages keep
+// their own order: this is about the email only.
+//
 // Plain text, read mostly on phones: one short line per row, the prices
 // across it in the order given above the first row. No padded columns
 // (mail apps use proportional fonts, so they would not line up anyway).
+const EMAIL_PACKAGE_ORDER = ["boat", "full"];
+const FULL_PACKAGE_WHO = "This one's aimed mainly at guests coming from overseas. If you're in Australia, meals and somewhere to stay are easy to sort yourself. I'll point you to the good options. Aussie crews who'd rather have the lot taken care of are welcome to it too.";
+
 async function priceGuideText(host, source) {
   const r = await fetch(`https://${host}/assets/pricing.json`);
   if (!r.ok) throw new Error(`pricing.json ${r.status}`);
   const pr = await r.json();
   const t = pr.tables[/fly/i.test(source) ? "fly" : "lure"];
-  const blocks = t.packages.map((p) => {
+  const packages = [...t.packages].sort(
+    (a, b) => EMAIL_PACKAGE_ORDER.indexOf(a.key) - EMAIL_PACKAGE_ORDER.indexOf(b.key));
+  const blocks = packages.map((p) => {
     const lines = [p.name.toUpperCase(), p.note, ...p.includes.map((i) => `  • ${i}`), "",
+      ...(p.key === "full" ? [FULL_PACKAGE_WHO, ""] : []),
       "Per person, in this order:", t.columns.join(" / ")];
     let days = null;
     for (const row of p.rows) {
@@ -135,7 +145,7 @@ function autoReplyText(data, dates, prices) {
       "If one of those dates suits, just hit reply with:",
       "  • which dates",
       "  • how many in your crew",
-      "  • full package or boat only",
+      "  • boat only or full package",
       "",
       "I'll get an invoice to you from there. Any questions, ask away.",
     ] : [

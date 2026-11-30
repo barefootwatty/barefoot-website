@@ -73,14 +73,20 @@ mobile number are all required (the mobile since Nov 2026): the page checks
 them, and `api/enquiry.js` refuses an enquiry without them.
 
 Each enquirer gets an automatic reply (`autoReplyText` in `api/enquiry.js`):
-greeting, the open dates per trip, the "% booked" line, the price guide (full
-package, then boat only), what to send back, sign-off. Dates come from
+greeting, the open dates per trip, the "% booked" line, the price guide (boat
+only, then full package), what to send back, sign-off. Dates come from
 `assets/availability.json` and prices from `assets/pricing.json`, both read
 live, so the email follows the website.
 
 - An enquiry sent from the fly page gets the fly price table. Every other
   enquiry gets the lure table. Never both: fly anglers and lure anglers are
   different customers. The page is known from the form's `data-source`.
+- In the email boat only comes first and the full package last, with a line
+  saying the full package is aimed mainly at overseas guests, that Australian
+  guests can easily sort their own meals and accommodation with Watty's
+  guidance, and that Australian crews are welcome to it too (GW, 30 Nov 2026).
+  The pages keep their own order (full package first) and do not carry that
+  line.
 - If the price file cannot be read, the reply still goes, with dates only.
 - The wording is GW's. Change a sentence only with his say-so.
 - To see the exact email without sending one (a real test enquiry lands in
