@@ -1,4 +1,4 @@
-# Old-website URLs that must keep landing on a live page (see site_check.py)
+# Old-website URLs and printed QR links that must keep landing on a live page (see site_check.py)
 /2018-run-off-availability-update
 /About_Barefoot
 /Visit-our-store
@@ -197,6 +197,7 @@
 /video/starlos-jungle-toga
 /video/trout-fishing-tassie
 /videos
+/walkabout-welcome
 /wattfish-elite-custom-rods
 /who_we_are
 /win-5-day-fishing-safari-in-kakadu

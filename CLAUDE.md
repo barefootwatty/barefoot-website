@@ -52,7 +52,7 @@ operators. That covers files, commit messages and branch names.
 | Canonical + social-preview tags on every page | `pipeline/tools/sitemeta.py` (called by every builder), `add_social_meta.py` for hand pages | | `python3 tools/add_social_meta.py --dry-run` should say 0 pages. |
 | `media.html` (the Media Centre) | Hand-written; the article and Bag a Barra scripts insert their own cards and counts | | Edit by hand outside those cards. |
 | `sitemap.xml` | Added to by `build_article.py` and `publish_bagabarra.py` | | Add hand pages by hand. |
-| Redirects, clean URLs, extra domains (barefootoutdoors, barefootconsulting) | `vercel.json` | | Old-site URLs that must keep working are listed in `pipeline/legacy-paths.txt`. |
+| Redirects, clean URLs, extra domains (barefootoutdoors, barefootconsulting) | `vercel.json` | | Old-site URLs and printed QR links that must keep working are listed in `pipeline/legacy-paths.txt`. |
 | Enquiry form back end + auto-reply (open dates, then the price guide) | `api/enquiry.js` (Vercel function) | reads `/api/availability` (the calendar; falls back to `assets/availability.json`) and `assets/pricing.json` live | Needs `RESEND_API_KEY` set in Vercel, never in the repo. |
 | Walkabout shop: prices, postage, stock, Stripe checkout | `api/walkabout-checkout.js` (Vercel function) + `assets/walkabout-shop.js` | `assets/walkabout-shop.json` for prices, postage and rod stock. **Shirt and shorts stock is read live from the Stock tab of the Google Sheet "Barefoot Merch Manifest"**, never typed here. | Needs `STRIPE_SECRET_KEY`, `WALKABOUT_STOCK_SHEET_ID`, `GOOGLE_STOCK_READER` and `GOOGLE_WORKLOAD_PROVIDER` set in Vercel, never in the repo. Only the Stripe key is a secret: there is no Google key, Vercel proves which project it is and Google lets it act as a read-only reader. The stock rule and what happens if the Sheet cannot be read are at the top of the function. `/api/walkabout-checkout?stock=check` shows whether the Sheet can be read (`from: sheet` is healthy). GitHub runs `pipeline/tools/stock_check.py` against it every 30 minutes ("Walkabout stock check") and emails the repo owner if the shop cannot read the Sheet. |
 | Images `assets/img/*-{640,1000,1600}.{avif,jpg}` | `optimize-images.sh` (**Mac only**, uses `sips`) | `assets/raw/` (not committed) | AVIF heights must be even, or Chromium paints them blank. |
@@ -191,7 +191,7 @@ A fix added there applies to every page on the next rebuild.
   charters, fly fishing Northern Territory, guided fishing Top End.
 - LocalBusiness/TouristAttraction JSON-LD. Descriptive alt on every image.
 - Keep old URLs working; changed ones get a redirect in `vercel.json` and a line
-  in `pipeline/legacy-paths.txt`.
+  in `pipeline/legacy-paths.txt`. A printed QR link gets a line there too.
 
 ### Definition of done (before telling GW a page is finished)
 1. Every link, button, form and nav item works; 375px, tablet and desktop checked.
