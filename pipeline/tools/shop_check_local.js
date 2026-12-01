@@ -1,0 +1,412 @@
+// DRAFT shop checks. First saved from the 1 Dec 2026 Walkabout job (Founding sold out, Christmas order-by wording),
+// then brought up to date for the tidy-up after it: the Walkabout page is now built in its LASTING state and the
+// Christmas words take themselves down at "christmas_order_by" (assets/walkabout-shop.json), when GW's
+// after-Christmas words (1 Dec 2026) take their place.
+// NOT wired into prelaunch_audit.py or the Site check, and the expected words below are typed in by hand.
+// It only ever talks to a local copy of the site: every outside request (Meta pixel, YouTube, the live checkout)
+// is blocked, and the checkout's answer is fed in from a saved file.
+//
+// Run from the repo root (needs Node and Playwright with Chromium):
+//   mkdir -p /tmp/shopcheck
+//   curl -s https://barefootfishingsafaris.com.au/api/walkabout-checkout -o /tmp/shopcheck/live-answer.json
+//   python3 -m http.server 8765 --bind 127.0.0.1 &
+//   node pipeline/tools/shop_check_local.js http://127.0.0.1:8765 . /tmp/shopcheck
+// Screenshots land in the out-dir. Gotchas learned the hard way are marked "NB" below.
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const BASE = process.argv[2], REPO = process.argv[3], OUT = process.argv[4];
+// The live shop's real answer, read from the live site (read-only).
+const LIVE = JSON.parse(fs.readFileSync(path.join(OUT, 'live-answer.json'), 'utf8'));
+const SHOP = JSON.parse(fs.readFileSync(path.join(REPO, 'assets/walkabout-shop.json'), 'utf8'));
+
+// Browser clocks (Darwin time). The checks never depend on today's date.
+const BEFORE = '2026-12-02T12:00:00+09:30';       // inside the Christmas window
+const AFTER = '2026-12-08T09:00:00+09:30';        // past "christmas_order_by" (midnight Monday 7 December)
+const AFTER_POST = '2026-12-11T09:00:00+09:30';   // past the 8 to 10 December posting line on the thank-you page
+// The words (GW's, 1 Dec 2026). LASTING is what walkabout.html is built with, and all a visitor sees without the
+// script. XMAS is what the script adds until the deadline. PAST is the settled page after it: the lasting words plus
+// AFTER_LINE in the strip at the top, in the clock's spot under the heading and in the shipping answer.
+const AFTER_LINE = 'Orders from now on may not arrive before Christmas.';
+const LASTING = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.' };
+const PAST = { heading: LASTING.heading, note: LASTING.note, ship: LASTING.ship + '\n' + AFTER_LINE, strip: 'STILL ON SALE. ' + AFTER_LINE };
+const XMAS = { heading: 'Get one in time for Christmas.', note: 'Order by Monday 7 December for Christmas.', tick: 'The Walkabout is still on sale.',
+  ship: 'The rods are in Darwin and every one is checked before it ships.\nOrder by Monday 7 December for Parcel Post before Christmas.\nOrders post between 8 and 10 December.' };
+const FOUNDING_LINE = 'The Founding hundred have sold.';   // the first tick-line, always there
+const TICKS = ['Every rod comes with a spare tip.', 'Every section can be replaced, so you buy it once and you’ve got it for life.'];
+const DATED = /christmas|\d{1,2} December|8 and 10 December/i;   // any wording that can go out of date
+const onlyAfterLine = (d) => (d || []).every(l => l === AFTER_LINE);   // past the deadline, the one dated line allowed
+
+let fails = 0;
+const ok = (cond, label, extra) => { if (!cond) fails++; console.log((cond ? 'PASS  ' : 'FAIL  ') + label + (extra && !cond ? '\n        ' + extra : '')); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Watches what a visitor could see, from first paint on. Stores every distinct value.
+const WATCH = () => {
+  window.__seen = {};
+  const vis = (el) => { for (let n = el; n && n.nodeType === 1; n = n.parentElement) if (n.hidden) return false; return true; };
+  const snap = () => {
+    if (!document.body) return;
+    const put = (k, v) => { (window.__seen[k] = window.__seen[k] || {})[v] = 1; };
+    document.querySelectorAll('[data-price]').forEach(el => put('price:' + el.getAttribute('data-price'), el.textContent));
+    document.querySelectorAll('[data-note]').forEach(el => put('note', el.textContent));
+    document.querySelectorAll('[data-buy-label]').forEach(el => put('label', el.textContent));
+    document.querySelectorAll('[data-after-heading]').forEach(el => put('heading', vis(el) ? el.textContent : '(hidden)'));
+    document.querySelectorAll('[data-founding-only]').forEach(el => put('foundingBlocks', vis(el) ? 'SHOWING' : 'hidden'));
+    document.querySelectorAll('[data-after-founding]').forEach(el => put('afterBlocks', vis(el) ? 'showing' : 'HIDDEN'));
+    document.querySelectorAll('[data-until]').forEach(el => put('untilLines', vis(el) ? 'SHOWING' : 'hidden'));
+    document.querySelectorAll('[data-from]').forEach(el => put('fromLines', vis(el) ? 'SHOWING' : 'hidden'));
+    const post = document.getElementById('cart-post'); if (post) put('postage', post.textContent);
+    // every visible line that mentions Founding, and every visible line with dated wording
+    (document.body.innerText || '').split('\n').forEach(line => {
+      if (/founding/i.test(line)) put('foundingLines', line.trim());
+      if (/christmas|\d{1,2} December/i.test(line)) put('datedLines', line.trim());
+    });
+  };
+  new MutationObserver(snap).observe(document, {subtree: true, childList: true, characterData: true, attributes: true});
+  document.addEventListener('readystatechange', snap);
+  document.addEventListener('DOMContentLoaded', snap);
+  window.__snap = snap;
+};
+
+let apiCalls = 0;
+async function newPage(browser, opts = {}, api, files) {
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 1440, height: 900 } }, opts));
+  const page = await ctx.newPage();
+  // Nothing leaves this machine: no pixel, no YouTube, no live checkout.
+  await page.route('**/*', (route) => {
+    const u = new URL(route.request().url());
+    if (u.origin !== new URL(BASE).origin) return route.abort();
+    if (u.pathname === '/api/walkabout-checkout') { apiCalls++; return api(route); }
+    if (files && files[u.pathname] != null) return route.fulfill({ status: 200, contentType: u.pathname.endsWith('.js') ? 'application/javascript' : 'text/html; charset=utf-8', body: files[u.pathname] });
+    return route.continue();
+  });
+  return { ctx, page };
+}
+const answer = (body, delay = 0) => async (route) => { if (delay) await new Promise(r => setTimeout(r, delay)); await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }); };
+const fail = () => (route) => route.abort();
+const seen = async (page) => { await page.evaluate(() => window.__snap()); const s = await page.evaluate(() => window.__seen); const o = {}; for (const k in s) o[k] = Object.keys(s[k]); return o; };
+const BAD = /\$295|\$550|founding price|founding rods open|first hundred are founding|every founding rod|free \(founding/i;
+const FOUNDING_OK = [FOUNDING_LINE];   // the only Founding line a visitor may ever see
+const flashReport = (s) => {
+  const bad = [];
+  for (const k in s) for (const v of s[k]) if (BAD.test(v) || (v === 'SHOWING' && k === 'foundingBlocks') || v === 'HIDDEN') bad.push(k + ' = "' + v + '"');
+  (s.foundingLines || []).filter(l => !FOUNDING_OK.includes(l)).forEach(l => { if (!bad.some(b => b.includes(l))) bad.push('visible line: "' + l + '"'); });
+  return bad;
+};
+// Every line a visitor can see right now that matches, with every FAQ answer opened first.
+const openFaq = (page) => page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+const lines = async (page, re) => { await openFaq(page); return page.evaluate((src) => { const r = new RegExp(src, 'i'); return (document.body.innerText || '').split('\n').map(l => l.trim()).filter(l => r.test(l)); }, re.source); };
+const faq = async (page, q) => (await page.locator('details', { has: page.locator('summary', { hasText: q }) }).evaluate(d => { d.open = true; return d.querySelector('p').innerText; })).trim();
+const text = async (page, sel) => (await page.locator(sel).first().textContent()).trim();
+const loaded = (page) => page.waitForFunction(() => /left|Sold out/.test((document.querySelector('[data-kitleft]') || {}).textContent || ''), null, { timeout: 15000 });
+// NB styles.css sets html{scroll-behavior:smooth}: a screenshot taken mid-scroll comes out blank, so always scroll
+// with behavior 'instant' and wait before a screenshot.
+const walk = async (page) => {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < h; y += 600) { await page.evaluate((yy) => window.scrollTo({ top: yy, behavior: 'instant' }), y); await page.waitForTimeout(60); }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForLoadState('networkidle').catch(() => {});
+};
+const to = async (page, sel, gap = 14) => {
+  await page.evaluate(([sl, g]) => { const head = document.querySelector('header.site'); const off = (head ? head.getBoundingClientRect().height : 0) + g; const r = document.querySelector(sl).getBoundingClientRect(); window.scrollTo({ top: Math.max(0, r.top + window.scrollY - off), behavior: 'instant' }); }, [sel, gap]);
+  await page.waitForTimeout(350);
+};
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 86 });
+const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['laptop-1440', { viewport: { width: 1440, height: 860 }, deviceScaleFactor: 2 }]];
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---------- 0. The check itself: the page as it was before 1 Dec 2026 (commit cbcc99a) must be caught flashing ----------
+  // NB needs that commit in the clone (a shallow clone may not have it: git fetch --unshallow).
+  {
+    const base = {
+      '/walkabout.html': execFileSync('git', ['-C', REPO, 'show', 'cbcc99a:walkabout.html'], { maxBuffer: 1 << 26 }).toString(),
+      '/assets/walkabout-shop.js': execFileSync('git', ['-C', REPO, 'show', 'cbcc99a:assets/walkabout-shop.js']).toString(),
+    };
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE, 1200), base);
+    await page.clock.install({ time: new Date(BEFORE) });
+    await page.addInitScript(WATCH);
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.getElementById('head-clock').hidden, null, { timeout: 10000 });
+    const bad = flashReport(await seen(page));
+    ok(bad.length > 0, '0. Control: the page before 1 Dec IS caught showing Founding lines while it loads (' + bad.length + ' found)');
+    console.log('        e.g. ' + bad.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+
+  // ---------- 1. No script at all: the page as built is the lasting state, with nothing dated on it ----------
+  {
+    const { ctx, page } = await newPage(browser, { javaScriptEnabled: false }, fail());
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    ok(await text(page, '[data-price="rod-spin"]') === '$350' && await text(page, '[data-price="pair"]') === '$650' && await text(page, '[data-price="kit"]') === '$750', '1. No script: prices read $350 / $650 / $750');
+    const labels = await page.locator('[data-buy-label]').allTextContents();
+    ok(labels.length === 2 && labels.every(l => l === 'Get a Walkabout'), '1. No script: header and menu buttons read "Get a Walkabout"', JSON.stringify(labels));
+    ok(await text(page, '[data-after-heading]') === LASTING.heading, '1. No script: heading reads "' + LASTING.heading + '"');
+    const notes = await page.locator('[data-note]').allTextContents();
+    ok(notes.length === 3 && notes.every(n => n === LASTING.note), '1. No script: note under each of the 3 price cards reads "' + LASTING.note + '"', JSON.stringify(notes));
+    const f = await lines(page, /founding/);
+    ok(same(f, [FOUNDING_LINE]), '1. No script: the only visible Founding line is "' + FOUNDING_LINE + '"', JSON.stringify(f));
+    const d = await lines(page, DATED);
+    ok(d.length === 0, '1. No script: no Christmas or December wording visible anywhere', JSON.stringify(d));
+    ok(await faq(page, 'When does it ship') === LASTING.ship, '1. No script: shipping answer is the lasting line only', await faq(page, 'When does it ship'));
+    ok(!/\$295|\$550/.test(await page.locator('body').innerText()), '1. No script: no $295 or $550 anywhere visible');
+    await ctx.close();
+  }
+
+  // ---------- 2. Nothing wrong ever flashes: slow answer, failed answer, shop switched off ----------
+  for (const [when, clock] of [['after the deadline', AFTER], ['inside the Christmas window', BEFORE]]) {
+    for (const [name, api, settle] of [
+      ['shop answers slowly (2.5 s)', answer(LIVE, 2500), (p) => loaded(p)],
+      ['shop does not answer', fail(), (p) => p.waitForTimeout(2500)],
+      ['shop says it is closed', answer({ ok: true, open: false, message: SHOP.closed_message }), (p) => p.waitForTimeout(2500)],
+    ]) {
+      const { ctx, page } = await newPage(browser, {}, api);
+      await page.clock.install({ time: new Date(clock) });
+      await page.addInitScript(WATCH);
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      await page.waitForTimeout(300);
+      const s = await seen(page);
+      const bad = flashReport(s);
+      ok(bad.length === 0, '2. ' + when + ', ' + name + ': no Founding price wording ever shows', bad.join(' | '));
+      ok(same(s['price:rod-spin'], ['$350']) && same(s['price:pair'], ['$650']) && same(s['price:kit'], ['$750']) && same(s.label, ['Get a Walkabout']), '   prices only ever read $350 / $650 / $750, buttons only ever "Get a Walkabout"', JSON.stringify([s['price:rod-spin'], s['price:pair'], s['price:kit'], s.label]));
+      if (clock === AFTER) {
+        ok(same(s.heading, [LASTING.heading]) && same(s.note, [LASTING.note]) && same(s.untilLines, ['hidden']) && onlyAfterLine(s.datedLines), '   heading and notes never change, the Christmas lines never show, and the only dated line ever seen is "' + AFTER_LINE + '"', JSON.stringify([s.heading, s.note, s.untilLines, s.datedLines]));
+      } else {
+        ok(same(s.heading, [LASTING.heading, XMAS.heading]) && same(s.note, [LASTING.note, XMAS.note]), '   heading and notes go from the lasting words to the Christmas words once the settings load, nothing else', JSON.stringify([s.heading, s.note]));
+        ok(!(s.fromLines || []).includes('SHOWING') && !(s.datedLines || []).includes(AFTER_LINE), '   "' + AFTER_LINE + '" never shows before the deadline', JSON.stringify([s.fromLines, s.datedLines]));
+        ok(await text(page, '[data-after-heading]') === XMAS.heading, '   and settle on "' + XMAS.heading + '"');
+      }
+      if (name === 'shop says it is closed') {
+        await page.locator('[data-add="rod-spin"]').click();
+        const st = (await page.locator('#cart-status').innerText()).trim();
+        ok(st === SHOP.closed_message && await page.locator('#cart-go').isDisabled(), '   order box shows the closed line and the checkout button is off', st);
+        if (clock === AFTER) { await to(page, '#shop-cart'); await page.locator('#shop-cart').screenshot({ path: path.join(OUT, 'closed-order-box-laptop.jpg'), type: 'jpeg', quality: 86 }); }
+      }
+      await ctx.close();
+    }
+  }
+
+  // ---------- 3. Settled state with the shop's real answer ----------
+  // 3a. Inside the Christmas window: what the page shows from go-live until midnight Monday 7 December.
+  {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date(BEFORE) });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.getElementById('head-clock').hidden, null, { timeout: 10000 });
+    ok(await text(page, '[data-after-heading]') === XMAS.heading, '3a. Christmas window: heading above the cards "' + XMAS.heading + '"');
+    const lis = (await page.locator('[data-after-heading] + ul.checklist li').evaluateAll(els => els.filter(e => !e.hidden).map(e => e.textContent)));
+    ok(same(lis, [FOUNDING_LINE, XMAS.tick].concat(TICKS)), '3a. Lines under it: all four, "' + XMAS.tick + '" second', JSON.stringify(lis));
+    const notes = await page.locator('[data-note]').allTextContents();
+    ok(notes.length === 3 && notes.every(n => n === XMAS.note), '3a. Note under each of the 3 price cards: "' + XMAS.note + '"', JSON.stringify(notes));
+    ok(await text(page, '[data-price="rod-spin"]') === '$350' && await text(page, '[data-price="pair"]') === '$650' && await text(page, '[data-price="kit"]') === '$750', '3a. Prices $350 / $650 / $750');
+    ok(await faq(page, 'postage') === 'Australia: $25, or $30 Express.\nNew Zealand: $45.\nPapua New Guinea: $75.\nRest of the world: $80. The buyer pays any import taxes.', '3a. FAQ postage answer', await faq(page, 'postage'));
+    ok(await faq(page, 'When does it ship') === XMAS.ship, '3a. FAQ shipping answer has all three lines', await faq(page, 'When does it ship'));
+    const clockTxt = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ');
+    const headTxt = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ');
+    ok(/^Order in the next \d+ days? \d\d hrs \d\d min \d\d sec for Parcel Post before Christmas\.$/.test(clockTxt), '3a. Countdown line above the cards shows', clockTxt);
+    ok(/ORDER IN THE NEXT/i.test(headTxt) && /FOR PARCEL POST BEFORE CHRISTMAS/i.test(headTxt), '3a. Countdown strip in the header shows', headTxt);
+    const a = await page.locator('#founding-clock').innerText(); await page.waitForTimeout(1300); const b = await page.locator('#founding-clock').innerText();
+    ok(a !== b, '3a. Countdown is ticking');
+    const f = await lines(page, /founding/);
+    ok(same(f, [FOUNDING_LINE]), '3a. Only visible Founding line on the whole page: "' + FOUNDING_LINE + '"', JSON.stringify(f));
+    await page.locator('[data-add="rod-spin"]').click();
+    const cart = (await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ');
+    ok(/\$350/.test(cart) && /Postage \$25 \(Express \$30 at checkout\)/.test(cart) && /Total \$375/.test(cart), '3a. Order box: one Spin = $350 + $25 postage = $375', cart.slice(0, 260));
+    ok(!(await page.locator('#cart-go').isDisabled()), '3a. Go to checkout button is live (not pressed)');
+    await ctx.close();
+  }
+  // 3b. Past the deadline: what the page turns into by itself.
+  {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date(AFTER) });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(400);
+    ok(await text(page, '[data-after-heading]') === PAST.heading, '3b. Past midnight 7 Dec: heading above the cards "' + PAST.heading + '"');
+    const lis = (await page.locator('[data-after-heading] + ul.checklist li').evaluateAll(els => els.filter(e => !e.hidden).map(e => e.textContent)));
+    ok(same(lis, [FOUNDING_LINE].concat(TICKS)), '3b. The tick-line that repeats the heading is gone, the other three stay', JSON.stringify(lis));
+    const notes = await page.locator('[data-note]').allTextContents();
+    ok(notes.length === 3 && notes.every(n => n === PAST.note), '3b. Note under each of the 3 price cards: "' + PAST.note + '"', JSON.stringify(notes));
+    ok(await text(page, '[data-price="rod-spin"]') === '$350' && await text(page, '[data-price="pair"]') === '$650' && await text(page, '[data-price="kit"]') === '$750', '3b. Prices $350 / $650 / $750');
+    ok(await faq(page, 'When does it ship') === PAST.ship, '3b. FAQ shipping answer: "' + PAST.ship + '"', await faq(page, 'When does it ship'));
+    const clockTxt = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ').trim();
+    ok(clockTxt === AFTER_LINE, '3b. Under the heading, where the countdown was: "' + AFTER_LINE + '"', clockTxt);
+    const headTxt = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim();
+    ok(headTxt === PAST.strip && (await page.locator('#head-clock .hc-tile').count()) === 0, '3b. Strip at the top: "' + PAST.strip + '", no clock tiles', headTxt);
+    ok(await page.locator('.headbuy').isVisible() && await text(page, '.headbuy') === 'Get a Walkabout', '3b. Header keeps the "Get a Walkabout" button beside it');
+    const d = await lines(page, DATED);
+    ok(d.length === 3 && onlyAfterLine(d), '3b. The only dated wording on the page (every FAQ answer open) is "' + AFTER_LINE + '": strip, under the heading, shipping answer', JSON.stringify(d));
+    const f = await lines(page, /founding/);
+    ok(same(f, [FOUNDING_LINE]), '3b. Only visible Founding line: "' + FOUNDING_LINE + '"', JSON.stringify(f));
+    await page.locator('[data-add="rod-spin"]').click();
+    const cart = (await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ');
+    ok(/\$350/.test(cart) && /Postage \$25 \(Express \$30 at checkout\)/.test(cart) && /Total \$375/.test(cart) && !(await page.locator('#cart-go').isDisabled()), '3b. Order box still works: one Spin = $350 + $25 postage = $375', cart.slice(0, 260));
+    await ctx.close();
+  }
+
+  // ---------- 4. The moment itself: midnight Monday 7 December, Darwin time ----------
+  for (const [when, xmas] of [['2026-12-07T23:50:00+09:30', true], ['2026-12-08T00:00:30+09:30', false]]) {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date(when) });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(600);
+    const head = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim(), line = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ').trim();
+    const words = [await text(page, '[data-after-heading]'), await text(page, '[data-note="pair"]'), await faq(page, 'When does it ship')];
+    const clockOk = xmas ? /ORDER IN THE NEXT/i.test(head) && /^Order in the next /.test(line) : head === PAST.strip && line === AFTER_LINE;
+    ok(clockOk && same(words, xmas ? [XMAS.heading, XMAS.note, XMAS.ship] : [PAST.heading, PAST.note, PAST.ship]),
+      '4. Fresh load at Darwin time ' + when.slice(0, 19).replace('T', ' ') + ': ' + (xmas ? 'countdown and Christmas words showing' : 'countdown gone, after-Christmas words showing'), JSON.stringify({ head, line, words }));
+    await ctx.close();
+  }
+  // ... and with the page already open as it ticks over
+  {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date('2026-12-07T23:59:40+09:30') });
+    await page.addInitScript(WATCH);
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.getElementById('head-clock').hidden, null, { timeout: 10000 });
+    await page.locator('[data-add="pair"]').click();   // something in the order box, to prove the change-over leaves it alone
+    ok(await text(page, '[data-after-heading]') === XMAS.heading && await text(page, '[data-note="kit"]') === XMAS.note, '4. Page open at 11:59 pm Mon 7 Dec: Christmas words showing');
+    await page.clock.runFor(30000);
+    await page.waitForTimeout(300);
+    const words = [await text(page, '[data-after-heading]'), await page.locator('[data-note]').allTextContents(), await faq(page, 'When does it ship')];
+    const head = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim(), line = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ').trim();
+    ok(head === PAST.strip && line === AFTER_LINE && (await page.locator('#head-clock .hc-tile').count()) === 0, '4. Page left open over midnight: the clock gives way to "' + AFTER_LINE + '" in the strip and under the heading', JSON.stringify({ head, line }));
+    ok(same(words, [PAST.heading, [PAST.note, PAST.note, PAST.note], PAST.ship]), '4. Page left open over midnight: heading, price notes and shipping answer change by themselves', JSON.stringify(words));
+    const d = await lines(page, DATED);
+    ok(d.length === 3 && onlyAfterLine(d), '4. Page left open over midnight: no Christmas order-by wording left, only "' + AFTER_LINE + '"', JSON.stringify(d));
+    const cart = (await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ');
+    ok(/The Pair/.test(cart) && /Total \$675/.test(cart), '4. The order already in the box is untouched by the change-over ($650 + $25)', cart.slice(0, 200));
+    await ctx.close();
+  }
+
+  // ---------- 5. Widths, with screenshots of both states ----------
+  for (const [state, clock] of [['now', BEFORE], ['after-7-dec', AFTER]]) for (const [name, opts] of WIDTHS) {
+    const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), answer(LIVE));
+    await page.clock.install({ time: new Date(clock) });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(400);
+    const m = await page.evaluate(() => ({ iw: window.innerWidth, sw: document.documentElement.scrollWidth }));
+    ok(m.iw === opts.viewport.width && m.sw <= m.iw, '5. /walkabout ' + state + ', ' + name + ': true width ' + m.iw + 'px, no sideways scroll', JSON.stringify(m));
+    const btn = await page.locator('.headbuy').boundingBox();
+    const strip = await page.locator('#head-clock').boundingBox(), logo = await page.locator('header.site img').first().boundingBox();
+    const hh = await page.evaluate(() => document.querySelector('header.site').offsetHeight);
+    if (name.startsWith('phone')) {
+      // By design (styles.css): on a phone the strip (the countdown, then the after-Christmas words) takes the header
+      // button's place, beside the logo, and the header gets no taller; the same button is in the bar at the foot.
+      const foot = await page.locator('.sectionnav [data-buy-label]').boundingBox();
+      ok(btn === null && strip && strip.x >= logo.x + logo.width && strip.x + strip.width <= m.iw + 0.5 && hh < 110 && foot && foot.x >= 0 && foot.x + foot.width <= m.iw + 0.5,
+        '5. ' + name + ': strip sits beside the logo, header stays one row, "Get a Walkabout" button fits in the foot bar', JSON.stringify({ btn, strip, logo, hh, foot }));
+    } else ok(btn && strip && strip.x >= logo.x + logo.width && strip.x + strip.width <= btn.x && btn.x + btn.width <= m.iw + 0.5,
+      '5. ' + name + ': strip and the header "Get a Walkabout" button sit side by side and fit', JSON.stringify({ btn, strip, logo }));
+    await walk(page);
+    const pre = 'walkabout-' + state + '-' + name;
+    await shot(page, pre + '-1-top');
+    await to(page, '#offer .section-head', 30); await shot(page, pre + '-2-heading');
+    await to(page, '.shopcards'); await shot(page, pre + '-3-cards');
+    await page.locator('details', { has: page.locator('summary', { hasText: 'When does it ship' }) }).evaluate(d => { d.open = true; d.id = 'shot-ship'; });
+    await to(page, '#shot-ship', 60); await shot(page, pre + '-4-shipping');
+    await ctx.close();
+  }
+
+  // ---------- 5b. Phone header while the page is still loading (no countdown yet): the button label must fit ----------
+  for (const w of [375, 320]) {
+    const { ctx, page } = await newPage(browser, { reducedMotion: 'reduce', viewport: { width: w, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, fail());
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await page.waitForTimeout(700);
+    const m = await page.evaluate(() => {
+      const b = document.querySelector('.headbuy').getBoundingClientRect(), l = document.querySelector('header.site img').getBoundingClientRect();
+      return { iw: window.innerWidth, sw: document.documentElement.scrollWidth, btn: [b.left, b.right, b.height], logoRight: l.right };
+    });
+    ok(m.sw <= m.iw && m.btn[0] >= m.logoRight && m.btn[1] <= m.iw, '5b. ' + w + 'px while loading: header "Get a Walkabout" button fits beside the logo, no sideways scroll', JSON.stringify(m));
+    await ctx.close();
+  }
+
+  // ---------- 6. Home page: the strip stays, the Founding line and its live count are gone ----------
+  for (const [name, opts] of WIDTHS) {
+    const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), answer(LIVE));
+    apiCalls = 0;
+    await page.goto(BASE + '/index.html', { waitUntil: 'load' });
+    await page.waitForTimeout(900);
+    const f = await lines(page, /founding/);
+    ok(f.length === 0, '6. Home, ' + name + ': the word Founding is nowhere on the page', JSON.stringify(f));
+    ok(apiCalls === 0, '6. Home, ' + name + ': the page no longer asks the checkout for a count (' + apiCalls + ' requests)');
+    const strip = (await page.locator('a.strip[href="/walkabout"]').innerText()).split('\n').map(l => l.trim()).filter(Boolean);
+    ok(same(strip, ['I couldn’t buy this rod. So I built it.', 'The Walkabout. 7’2", 10 to 17 lb, extra fast, 4 pieces. Spin and baitcast. Every rod comes with a spare tip.', 'SEE THE WALKABOUT →']), '6. Home, ' + name + ': the strip keeps its heading, its line and its link to /walkabout', JSON.stringify(strip));
+    ok(!(await page.locator('#wk-founding-left').count()), '6. Home, ' + name + ': the hidden count line is gone');
+    const m = await page.evaluate(() => ({ iw: window.innerWidth, sw: document.documentElement.scrollWidth }));
+    ok(m.iw === opts.viewport.width && m.sw <= m.iw, '6. Home, ' + name + ': true width ' + m.iw + 'px, no sideways scroll', JSON.stringify(m));
+    await walk(page);
+    await to(page, 'a.strip[href="/walkabout"]', 24); await shot(page, 'home-' + name + '-strip');
+    await ctx.close();
+  }
+
+  // ---------- 7. Thank-you page: one posting line, and it takes itself down after 10 December ----------
+  {
+    const order = async (page) => (await page.locator('#next-order li').evaluateAll(els => els.filter(e => !e.hidden).map(e => e.textContent.trim())));
+    const POST = 'Orders post between 8 and 10 December.';
+    for (const [name, opts] of WIDTHS) {
+      const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), fail());
+      await page.clock.install({ time: new Date(BEFORE) });
+      await page.goto(BASE + '/walkabout-thanks.html', { waitUntil: 'load' });
+      const li = await order(page);
+      ok(li.length === 6 && li[2] === POST, '7. Thank-you, ' + name + ', before 10 Dec: third line reads "' + POST + '"', JSON.stringify(li));
+      const d = await lines(page, /December|midnight/);
+      ok(same(d, [POST]), '7. Thank-you, ' + name + ': that is the only dated line (the 1 and 3 December wording is gone)', JSON.stringify(d));
+      const m = await page.evaluate(() => ({ iw: window.innerWidth, sw: document.documentElement.scrollWidth }));
+      ok(m.iw === opts.viewport.width && m.sw <= m.iw, '7. Thank-you, ' + name + ': true width ' + m.iw + 'px, no sideways scroll', JSON.stringify(m));
+      await walk(page); await to(page, '.section-head h2', 20); await shot(page, 'thanks-now-' + name);
+      await ctx.close();
+    }
+    for (const [name, opts] of WIDTHS) {
+      const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), fail());
+      await page.clock.install({ time: new Date(AFTER_POST) });
+      await page.goto(BASE + '/walkabout-thanks.html', { waitUntil: 'load' });
+      const li = await order(page);
+      const d = await lines(page, /December|midnight|\bpost (by|between)\b/);
+      ok(li.length === 5 && d.length === 0, '7. Thank-you, ' + name + ', past 10 Dec: no posting dates, the other five lines stay', JSON.stringify({ li, d }));
+      await walk(page); await to(page, '.section-head h2', 20); await shot(page, 'thanks-after-10-dec-' + name);
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, {}, fail());
+      await page.clock.install({ time: new Date('2026-12-10T23:50:00+09:30') });
+      await page.goto(BASE + '/walkabout-thanks.html', { waitUntil: 'load' });
+      ok((await order(page))[2] === POST, '7. Thank-you at 11:50 pm Thu 10 Dec (Darwin): the line still shows');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, {}, fail());
+      await page.clock.install({ time: new Date(BEFORE) });
+      await page.goto(BASE + '/walkabout-thanks.html?deposit=1', { waitUntil: 'load' });
+      const d = await lines(page, /December/);
+      ok(await page.locator('#next-deposit').isVisible() && !(await page.locator('#next-order').isVisible()) && d.length === 0, '7. Thank-you for a deposit: deposit steps show, order steps and the posting line do not', JSON.stringify(d));
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, { javaScriptEnabled: false }, fail());
+      await page.goto(BASE + '/walkabout-thanks.html', { waitUntil: 'load' });
+      const d = (await page.locator('body').innerText()).split('\n').filter(l => /December/.test(l));
+      ok(d.length === 0, '7. Thank-you with no script: built with no dates showing', JSON.stringify(d));
+      await ctx.close();
+    }
+  }
+
+  // ---------- 8. Early-access page: sent on to /walkabout by vercel.json, its file untouched ----------
+  // A local copy cannot act out a Vercel redirect: the redirect itself is checked on the Vercel preview and by shop_check_live.js.
+  {
+    const v = JSON.parse(fs.readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+    const r = (v.redirects || []).find(x => x.source === '/walkabout-early');
+    ok(r && r.destination === '/walkabout' && r.permanent === false, '8. vercel.json sends /walkabout-early to /walkabout, as a temporary redirect', JSON.stringify(r));
+    ok(fs.existsSync(path.join(REPO, 'walkabout-early.html')), '8. walkabout-early.html is still in the repo');
+    const legacy = fs.readFileSync(path.join(REPO, 'pipeline/legacy-paths.txt'), 'utf8').split('\n');
+    ok(legacy.includes('/walkabout-early'), '8. /walkabout-early is on the list the weekly Site check follows');
+  }
+
+  await browser.close();
+  console.log(fails ? '\n' + fails + ' CHECK(S) FAILED' : '\nALL CHECKS PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

@@ -84,7 +84,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <ul class="checklist" id="next-order">
         <li>Stripe has emailed your receipt.</li>
         <li>Every rod is checked in Darwin before it&rsquo;s posted, and goes out with its spare tip.</li>
-        <li>Orders in by midnight Tuesday 1 December post by Thursday 3 December. After that, orders post between 8 and 10 December.</li>
+        <!-- A line marked data-until is temporary: it is built hidden and the script below shows it only until that time (Darwin) has passed. -->
+        <li data-until="2026-12-10T23:59:59+09:30" hidden>Orders post between 8 and 10 December.</li>
         <li>You&rsquo;ll get an email when it&rsquo;s on its way.</li>
         <li>If you bought a rod, your 2027 Darwin Barra Bite-Time Calendar comes by email.</li>
         <li>If you ticked the Barra Brain box, you&rsquo;re on the waitlist. <a href="barra-brain.html">What Barra Brain actually is</a>.</li>
@@ -98,6 +99,11 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       </div>
       <p><a href="index.html">Back to Barefoot</a></p>
       <script>
+        /* Temporary lines (data-until) show only until their time has passed. Nothing to edit on the day. */
+        [].forEach.call(document.querySelectorAll('[data-until]'), function(el){
+          var t = Date.parse(el.getAttribute('data-until'));
+          el.hidden = !(Date.now() < t);
+        });
         /* A deposit for the next batch lands here with ?deposit=1: show the deposit steps instead of the order steps. */
         if (/[?&]deposit=1/.test(location.search)) {
           document.getElementById('next-deposit').hidden = false;

@@ -17,21 +17,39 @@
   function checking(){ return live.open === true && live.clothing === 'checking'; }
   function outWords(){ return checking() ? ' (checking stock)' : ' (sold out)'; }
   var CHECKING = 'We are checking shirt and shorts stock right now, so they can\'t be ordered for a few minutes. Rods are fine to order.';
-  // Christmas. Until "christmas_order_by" (walkabout-shop.json, Darwin time) the clock counts down to it. From that
-  // second on, the page says the rod is still on sale but may not arrive before Christmas: the strip at the top, the
-  // offer heading and the line under it, the note under each price card and the "When does it ship?" answer all
-  // change by themselves, including for anyone who has the page open at the time. Lines marked data-before-christmas
-  // step aside and lines marked data-after-christmas show. Display only: it never changes a price or stops an order.
+  // The Christmas words are temporary: they show only until "christmas_order_by" (walkabout-shop.json, Darwin time)
+  // has passed. After that the lasting words show: the heading "The Walkabout is still on sale.", "Every rod comes
+  // with a spare tip." under each price, and AFTER_XMAS in the strip at the top, under the heading (where the clock
+  // was) and in the shipping answer. walkabout.html is built with the lasting words, so they are written there too:
+  // change both places.
   var AFTER_XMAS = 'Orders from now on may not arrive before Christmas.';
-  var xmasSeen; // what the words were last set for: true once they are in the after-Christmas state
-  function christmasBy(){ return shop && shop.christmas_order_by ? Date.parse(shop.christmas_order_by) : NaN; }
-  function christmasOver(){ var by = christmasBy(); return !isNaN(by) && Date.now() >= by; }
-  // The note under each price card once Founding prices have ended. The same words are the built-in note in walkabout.html.
-  function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : christmasOver() ? 'Every rod comes with a spare tip.' : 'Order by Monday 7 December for Christmas.'; }
+  function beforeChristmas(){ return Date.now() < Date.parse(shop && shop.christmas_order_by || ''); }
+  // The note under each price card once Founding prices have ended.
+  function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : beforeChristmas() ? 'Order by Monday 7 December for Christmas.' : 'Every rod comes with a spare tip.'; }
+  // Timed lines on the page, both built hidden. A line marked data-until shows only until its time has passed;
+  // a line marked data-from shows only once its time has passed. The time is written on the line itself, or is
+  // the name of a time in walkabout-shop.json (data-until="christmas_order_by"). Until the settings have loaded,
+  // a named time reads as no time, so both kinds stay hidden.
+  function lineTime(el, attr){ var v = el.getAttribute(attr); return Date.parse(shop && shop[v] || v); }
+  function untilLines(){
+    var now = Date.now();
+    [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ el.hidden = !(now < lineTime(el, 'data-until')); });
+    [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ el.hidden = !(now >= lineTime(el, 'data-from')); });
+  }
+  // With the page left open, the words change by themselves at the moment the next time passes.
+  var changeTimer;
+  function nextChange(){
+    var now = Date.now(), next = Infinity, times = [Date.parse(shop.christmas_order_by || '')];
+    [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ times.push(lineTime(el, 'data-until')); });
+    [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ times.push(lineTime(el, 'data-from')); });
+    times.forEach(function(t){ if (t > now && t < next) next = t; });
+    clearTimeout(changeTimer);
+    if (next - now < 2147483647) changeTimer = setTimeout(build, next - now + 50);
+  }
 
   // Countdown under the offer heading. While Founding prices are on it counts down to "founding_ends",
   // with the rods-left line above it once fewer than "founding_count_below" are left.
-  // Once Founding prices have ended it counts down to "christmas_order_by", then shows AFTER_XMAS (see above).
+  // Once Founding prices have ended it counts down to "christmas_order_by", then shows AFTER_XMAS instead of a clock.
   // The checkout itself decides the price on the server: this is only the clock people see.
   // Once Founding prices have ended, the Founding-only words step aside for the ones that are still true.
   function switchWords(){
@@ -39,11 +57,7 @@
     [].forEach.call(document.querySelectorAll('[data-founding-only]'), function(el){ el.hidden = over; });
     [].forEach.call(document.querySelectorAll('[data-after-founding]'), function(el){ el.hidden = !over; });
     var h = document.querySelector('[data-after-heading]');
-    var xmas = christmasOver();
-    xmasSeen = xmas;
-    if (h) h.textContent = live.foundingLeft > 0 ? 'The Founding price has ended.' : xmas ? 'The Walkabout is still on sale.' : 'Get one in time for Christmas.';
-    [].forEach.call(document.querySelectorAll('[data-before-christmas]'), function(el){ el.hidden = xmas; });
-    [].forEach.call(document.querySelectorAll('[data-after-christmas]'), function(el){ el.hidden = !xmas; });
+    if (h) h.textContent = live.foundingLeft > 0 ? 'The Founding price has ended.' : beforeChristmas() ? 'Get one in time for Christmas.' : 'The Walkabout is still on sale.';
     [].forEach.call(document.querySelectorAll('[data-buy-label]'), function(el){ el.textContent = over ? 'Get a Walkabout' : 'Founding rods'; });
   }
 
@@ -78,14 +92,13 @@
         top = '<span class="hc-lead">Founding price ends in</span>' + tiles(ms) + (showCount ? '<span class="hc-tail"><b>' + live.foundingLeft + '</b> Founding ' + (live.foundingLeft === 1 ? 'rod' : 'rods') + ' left</span>' : '');
       }
     } else {
-      var by = christmasBy(), left = by - Date.now(), after = false;
-      // The clock has just run out while the page is open: swap every Christmas line over, then come back here.
-      if (xmasSeen === false && christmasOver()) { build(); return; }
+      var by = shop.christmas_order_by ? Date.parse(shop.christmas_order_by) : NaN, left = by - Date.now(), after = false;
       if (left > 0) {
         html = 'Order in the next ' + time(left) + ' for Parcel Post before Christmas.';
         top = '<span class="hc-lead">Order in the next</span>' + tiles(left) + '<span class="hc-tail hc-long">for Parcel Post before Christmas</span>';
       } else if (!isNaN(by)) {
-        // No clock from here on: the same spot (and the strip at the top) says the rod is still on sale. No red tiles.
+        // The clock has run out: the same two spots now say the rod is still on sale, with no clock and no red tiles.
+        // The rest of the page changes over at the same moment (see nextChange).
         after = true;
         html = AFTER_XMAS;
         top = '<span class="hc-lead">Still on sale.</span><span class="hc-tail">' + AFTER_XMAS + '</span>';
@@ -241,6 +254,8 @@
     waitlist();
     render();
     switchWords();
+    untilLines();
+    nextChange();
     clock();
   }
 
@@ -256,11 +271,7 @@
   });
 
   function start(){
-    // Lines marked data-until="<time>" take themselves down once that time has passed.
-    [].forEach.call(document.querySelectorAll('[data-until]'), function(el){
-      var t = Date.parse(el.getAttribute('data-until'));
-      if (!isNaN(t) && Date.now() >= t) el.hidden = true;
-    });
+    untilLines();
     $('cart-region').addEventListener('change', render);
     if ($('kit-shirt')) $('kit-shirt').addEventListener('change', build);
     $('cart-go').addEventListener('click', function(){

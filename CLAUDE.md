@@ -67,6 +67,44 @@ ours to republish. Only the cleaned segment text appears on the site.
 `clean_transcript.py` trims the ads and fixes the transcriber's mishearings.
 A fix added there applies to every page on the next rebuild.
 
+## Walkabout shop notes (learned the hard way, 1 Dec 2026)
+
+- **The Walkabout wording is typed in two places:** the page's built-in HTML
+  and `assets/walkabout-shop.js` (the offer heading, the note under each price,
+  the button labels). Change both, or the page flashes the old words while it
+  loads.
+- **Build the page in its lasting state and let the script add anything
+  temporary.** Then nothing needs editing when the temporary thing ends. The
+  Christmas wording on `/walkabout` works this way: the page is built with the
+  lasting words, and the script shows the Christmas words only until
+  `christmas_order_by` in `assets/walkabout-shop.json` has passed, for a fresh
+  load and for a page left open. From that second on (GW's words, 1 Dec 2026)
+  the heading is "The Walkabout is still on sale.", the note under each price
+  is "Every rod comes with a spare tip.", and "Orders from now on may not
+  arrive before Christmas." shows in the strip at the top (beside the buy
+  button), in the clock's spot under the heading and in the shipping answer.
+- **Timed wording has two patterns.** In the settings, `checkout_notes` holds
+  steps with an `until` time, then `after`. On a page, a line marked
+  `data-until` is built `hidden` and the script shows it only until that time
+  has passed; on the Walkabout page a line marked `data-from` is built `hidden`
+  and shows only once its time has passed. The value is a time
+  (`2026-12-10T23:59:59+09:30`) or, on the Walkabout page, the name of a time
+  in the settings (`christmas_order_by`). The thank-you page has its own small
+  copy of the `data-until` script.
+- **Vercel preview links run on the test checkout**, which has no sales and
+  answers `founding: true` with 100 left, so a preview shows Founding prices.
+  Preview for GW with screenshots drawn from the real code, fed the live
+  checkout's real GET answer: `pipeline/tools/shop_check_local.js` does that
+  (and moves the browser clock past each deadline); `shop_check_live.js` checks
+  the live site after a push. Both block every request that is not to the
+  Barefoot site, so the Meta pixel never fires.
+- Practical: this cloud container reaches barefootfishingsafaris.com.au but not
+  `*.vercel.app` or `*.github.io` (use the Vercel connector for previews).
+  `styles.css` sets smooth scrolling, so scroll with `behavior: 'instant'`
+  before a screenshot or it comes out blank. On a phone the countdown (and,
+  after `christmas_order_by`, the "Still on sale." words) takes the header
+  button's place by design: the same button is in the bar at the foot.
+
 ## Checks before anything goes live
 
 1. `python3 tools/prelaunch_audit.py` (from the `ROOT/{tools,site}` layout) must

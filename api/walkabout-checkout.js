@@ -15,7 +15,7 @@
 // saying "this request is from the barefoot-website project", Google trusts that note for this one
 // project, and lets it act as the read-only reader. (Google blocks key files for this account.)
 // Until the Stripe key is set, or while "open" is false in walkabout-shop.json, the page
-// shows the "opens Sunday" message and nobody can be charged.
+// shows the "closed_message" line from that file and nobody can be charged.
 //
 // DEPOSIT WAITLIST: once a rod has sold out, and only while "waitlist.enabled"
 // is true in walkabout-shop.json, a buyer can pay a deposit (a share of the
