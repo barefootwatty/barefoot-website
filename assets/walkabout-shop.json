@@ -1,7 +1,7 @@
 {
   "_readme": "Walkabout shop settings. Prices are AUD cents, GST included. The page and the checkout both read this file, so a change here changes both. Rod 'stock' is how many rods we started with: the checkout takes off what Stripe says has sold. Shirt and shorts stock is NOT in this file: it is read from the Barefoot Merch Manifest Google Sheet (see stock_sheet).",
   "open": true,
-  "closed_message": "Founding rods open on Sunday 29 November.",
+  "closed_message": "The checkout is having a moment. Please try again shortly.",
   "launch_ts": 1795400000,
   "founding_limit": 100,
   "founding_ends": "2026-12-01T23:59:59+09:30",
