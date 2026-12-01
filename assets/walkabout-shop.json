@@ -8,6 +8,7 @@
   "_founding_readme": "Founding prices end when founding_limit rods have sold OR at founding_ends (Darwin time), whichever comes first. The checkout switches to the full prices by itself. The countdown shows the live N of 100 Founding rods left line once fewer than founding_count_below are left (101 means it always shows). After Founding prices end, the same spot counts down to christmas_order_by (Darwin time), then shows nothing. That second countdown is display only: it never changes a price or stops an order.",
   "founding_count_below": 101,
   "christmas_order_by": "2026-12-07T23:59:59+09:30",
+  "_christmas_readme": "Until christmas_order_by has passed (Darwin time), the Walkabout page shows its Christmas words: the countdown, the heading 'Get one in time for Christmas.', the order-by note under each price and the order-by lines in the shipping answer. After that the page shows its lasting words by itself. Nothing to edit on the day. Display only: it never changes a price or stops an order.",
   "checkout_notes": { "_readme": "The line buyers see beside the Pay button on the Stripe page, for orders with a rod in them. The first step whose 'until' time (Darwin) has not passed is used; 'after' is used once they all have. Plain words only, no links.",
     "steps": [
       { "until": "2026-12-01T23:59:59+09:30", "text": "Posted from Darwin by Thursday 3 December. Every rod comes with a spare tip." },

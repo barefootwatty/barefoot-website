@@ -197,6 +197,7 @@
 /video/starlos-jungle-toga
 /video/trout-fishing-tassie
 /videos
+/walkabout-early
 /walkabout-welcome
 /wattfish-elite-custom-rods
 /who_we_are

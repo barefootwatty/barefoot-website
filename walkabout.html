@@ -365,6 +365,10 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <!-- The Founding hundred sold on 1 December 2026, so the page is built in the full-price state: the Founding
            blocks (data-founding-only) start hidden and the after-Founding ones (data-after-founding) start showing.
            walkabout-shop.js only swaps them back if the checkout says Founding prices are on.
+           The page is also built in its LASTING state. The Christmas words (the heading "Get one in time for
+           Christmas.", the order-by note under each price card, and the lines marked data-until) are added by
+           walkabout-shop.js only until "christmas_order_by" in assets/walkabout-shop.json has passed. After that
+           the page shows the words written here, with nothing to edit on the day.
            The heading below, the note under each price card and the two button labels are also written in
            walkabout-shop.js: change the words in both places. -->
       <div data-founding-only hidden>
@@ -376,9 +380,9 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       </ul>
       </div>
       <div data-after-founding>
-      <h2 data-after-heading>Get one in time for Christmas.</h2>
+      <h2 data-after-heading>The Founding hundred have sold.</h2>
       <ul class="checklist">
-        <li>The Founding hundred have sold.</li>
+        <li data-until="christmas_order_by" hidden>The Founding hundred have sold.</li>
         <li>The Walkabout is still on sale.</li>
         <li>Every rod comes with a spare tip.</li>
         <li>Every section can be replaced, so you buy it once and you&rsquo;ve got it for life.</li>
@@ -407,7 +411,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <div class="season">1 rod</div>
         <h3>Single</h3>
         <p class="shopprice"><span data-price="rod-spin">$350</span></p>
-        <p class="shopnote" data-note="rod-spin">Order by Monday 7 December for Christmas.</p>
+        <p class="shopnote" data-note="rod-spin">The Founding rods have sold.</p>
         <ul class="checklist">
           <li>1 Walkabout, spin or baitcast.</li>
           <li>Comes with a spare tip.</li>
@@ -422,7 +426,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <div class="season">This is the one I&rsquo;d buy</div>
         <h3>The Pair</h3>
         <p class="shopprice"><span data-price="pair">$650</span></p>
-        <p class="shopnote" data-note="pair">Order by Monday 7 December for Christmas.</p>
+        <p class="shopnote" data-note="pair">The Founding rods have sold.</p>
         <ul class="checklist">
           <li>1 spin and 1 baitcast.</li>
           <li>Each rod comes with a spare tip: 4 tips between 2 rods.</li>
@@ -443,7 +447,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <div class="season" data-kitleft>First 30 only</div>
         <h3>Expedition Kit</h3>
         <p class="shopprice"><span data-price="kit">$750</span></p>
-        <p class="shopnote" data-note="kit">Order by Monday 7 December for Christmas.</p>
+        <p class="shopnote" data-note="kit">The Founding rods have sold.</p>
         <ul class="checklist">
           <li>The Pair: 1 spin, 1 baitcast, each with a spare tip.</li>
           <li class="merchline"><span>Guide Series shirt, collared or hooded.</span><span class="linethumbs"><a class="linethumb" href="#kit-collared"><picture><source type="image/avif" srcset="assets/img/walkabout-merch-collared-front-thumbs-160.avif"><img src="assets/img/walkabout-merch-collared-front-thumbs-160.jpg" width="160" height="292" alt="The collared Guide Series shirt" loading="lazy" decoding="async"></picture></a><a class="linethumb" href="#kit-hooded"><picture><source type="image/avif" srcset="assets/img/walkabout-merch-hooded-front-hood-up-160.avif"><img src="assets/img/walkabout-merch-hooded-front-hood-up-160.jpg" width="160" height="284" alt="The hooded Guide Series shirt" loading="lazy" decoding="async"></picture></a></span></li>
@@ -565,7 +569,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <details><summary>How heavy is it?</summary><p>About 125 g.</p></details>
       <details><summary>How long is it packed down?</summary><p>65 cm.</p></details>
       <details><summary>What&rsquo;s postage?</summary><p>Australia: $25, or $30 Express.<br>New Zealand: $45.<br>Papua New Guinea: $75.<br>Rest of the world: $80. The buyer pays any import taxes.</p></details>
-      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</p></details>
+      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<span data-until="christmas_order_by" hidden><br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</span></p></details>
       <details><summary>How does the warranty work?</summary><p>Register the Purchase ID card from the box on the Barefoot website. Registered owners also get the Fuji guide codes for spare guides.</p></details>
       <details><summary>Can I swap or return a shirt or shorts?</summary><p>Shirts and shorts: happy to swap for a different size if returned unworn, in original condition, with tags on. You pay the return postage.<br>No refunds for change of mind on shirts and shorts.<br>This doesn&rsquo;t affect your rights under the Australian Consumer Law. Faulty items will be repaired, replaced or refunded.</p></details>
     </div>
@@ -688,6 +692,6 @@ document.addEventListener('click', function(e){
   box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=16" defer></script>
+<script src="assets/walkabout-shop.js?v=17" defer></script>
 </body>
 </html>
