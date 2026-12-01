@@ -3,6 +3,13 @@
 Read this first in every session on this repo. The owner is GW (Watty), a
 fishing guide, not a programmer: explain plainly.
 
+**When you need a decision from GW, interview him one question at a time.**
+Each question stands on its own, because he won't scroll back up the chat: say in
+plain words what it is about, show the exact words or choice, and give your
+recommended answer. Keep every message short: a few lines, no big blocks of
+text, no item numbers from a brief. This holds even when a brief says to ask
+everything in one question.
+
 **Whenever GW has to do anything, hand him ONE path, never a menu of options.**
 Pick the best route yourself and give:
 - every step, numbered, naming exactly what to click or open;
