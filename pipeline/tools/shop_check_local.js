@@ -283,6 +283,36 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
     await ctx.close();
   }
 
+  // ... a phone asleep across midnight. NB timers stop counting while a device sleeps, so a timer alone would leave the
+  // page half-switched when it wakes; the clock's every-second look at the real time must catch it up.
+  {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date('2026-12-07T20:00:00+09:30') });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(300);
+    await page.clock.setSystemTime(new Date('2026-12-08T07:00:00+09:30'));   // the wall clock jumps; no timer runs
+    await page.clock.runFor(1100);
+    const head = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim(), line = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ').trim();
+    const words = [await text(page, '[data-after-heading]'), await page.locator('[data-note]').allTextContents(), await faq(page, 'When does it ship'), head, line];
+    ok(same(words, [PAST.heading, [PAST.note, PAST.note, PAST.note], PAST.ship, PAST.strip, AFTER_LINE]), '4. Phone asleep from 8 pm Mon to 7 am Tue: every after-Christmas word is in place within a second of waking', JSON.stringify(words));
+    await ctx.close();
+  }
+  // ... and the change-over only redraws words: a size someone has picked stays, and a checkout still opening is not re-armed
+  {
+    const hang = (route) => (route.request().method() === 'GET' ? answer(LIVE)(route) : undefined);   // the checkout never answers the press
+    const { ctx, page } = await newPage(browser, {}, hang);
+    await page.clock.install({ time: new Date('2026-12-07T23:59:30+09:30') });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(300);
+    await page.selectOption('#size-shorts', 'XL');
+    await page.locator('[data-add="pair"]').click();
+    await page.locator('#cart-go').click();   // NB only ever pressed against this hanging stand-in, never a real checkout
+    await page.clock.runFor(35000);
+    const st = await page.evaluate(() => ({ size: document.querySelector('#size-shorts').value, off: document.querySelector('#cart-go').disabled, label: document.querySelector('#cart-go').textContent }));
+    ok(await text(page, '[data-after-heading]') === PAST.heading && st.size === 'XL' && st.off && st.label === 'Opening checkout…', '4. Over midnight with a shorts size picked and a checkout opening: words switch, size stays XL, the checkout button stays off', JSON.stringify(st));
+    await ctx.close();
+  }
+
   // ---------- 5. Widths, with screenshots of both states ----------
   for (const [state, clock] of [['now', BEFORE], ['after-7-dec', AFTER]]) for (const [name, opts] of WIDTHS) {
     const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), answer(LIVE));

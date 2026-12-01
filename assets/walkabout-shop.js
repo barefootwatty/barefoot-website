@@ -36,15 +36,28 @@
     [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ el.hidden = !(now < lineTime(el, 'data-until')); });
     [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ el.hidden = !(now >= lineTime(el, 'data-from')); });
   }
-  // With the page left open, the words change by themselves at the moment the next time passes.
-  var changeTimer;
+  // With the page left open, the words change by themselves at the moment the next time passes. Only the words are
+  // redrawn (timeWords), never the order box, so a size someone has picked, or a checkout that is still opening, is
+  // left alone. A timer stops counting while a phone or laptop sleeps, so the clock also checks the real time every
+  // second and catches up the moment the screen wakes (see clock).
+  var changeTimer, wordsFor;
   function nextChange(){
     var now = Date.now(), next = Infinity, times = [Date.parse(shop.christmas_order_by || '')];
     [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ times.push(lineTime(el, 'data-until')); });
     [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ times.push(lineTime(el, 'data-from')); });
     times.forEach(function(t){ if (t > now && t < next) next = t; });
     clearTimeout(changeTimer);
-    if (next - now < 2147483647) changeTimer = setTimeout(build, next - now + 50);
+    if (next - now < 2147483647) changeTimer = setTimeout(timeWords, next - now + 50);
+  }
+  // Every word on the page that depends on the time: the heading, the note under each price, the timed lines, the clock.
+  function timeWords(){
+    if (!shop) return;
+    wordsFor = beforeChristmas();
+    if (!founding()) [].forEach.call(document.querySelectorAll('[data-note]'), function(n){ n.textContent = foundingOver(); });
+    switchWords();
+    untilLines();
+    nextChange();
+    clock();
   }
 
   // Countdown under the offer heading. While Founding prices are on it counts down to "founding_ends",
@@ -67,6 +80,9 @@
     // (days, hrs, min, sec) with the words either side, and hides whenever this one does.
     var el = $('founding-clock'), head = $('head-clock');
     if (!el || !shop) return;
+    // The page has crossed christmas_order_by since its words were last set (for one, a phone that slept across it):
+    // set them all again now. timeWords comes back here once the words match the time.
+    if (wordsFor !== undefined && wordsFor !== beforeChristmas()) { timeWords(); return; }
     if (!live.open) { el.hidden = true; if (head) head.hidden = true; return; }
     var two = function(n){ return (n < 10 ? '0' : '') + n; };
     var tiles = function(ms){
@@ -253,10 +269,7 @@
     });
     waitlist();
     render();
-    switchWords();
-    untilLines();
-    nextChange();
-    clock();
+    timeWords();
   }
 
   document.addEventListener('click', function(e){
