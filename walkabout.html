@@ -6,7 +6,7 @@
 <title>The Walkabout fishing rod | Barefoot Fishing Safaris</title>
 <meta name="description" content="The Walkabout: a 7'2&quot; 4-piece spin and baitcast rod designed by Top End guide Watty. Tips swap between both rods, every rod comes with a spare tip, and every section can be replaced.">
 <link rel="icon" type="image/png" href="assets/fish-icon.png">
-<link rel="stylesheet" href="styles.css?v=43">
+<link rel="stylesheet" href="styles.css?v=44">
 <link rel="canonical" href="https://barefootfishingsafaris.com.au/walkabout">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Walkabout fishing rod">
@@ -366,7 +366,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
            blocks (data-founding-only) start hidden and the after-Founding ones (data-after-founding) start showing.
            walkabout-shop.js only swaps them back if the checkout says Founding prices are on.
            The heading below, the note under each price card and the two button labels are also written in
-           walkabout-shop.js: change the words in both places. -->
+           walkabout-shop.js: change the words in both places. At "christmas_order_by" (assets/walkabout-shop.json)
+           the script switches them to the after-Christmas words by itself. -->
       <div data-founding-only hidden>
       <h2>The first hundred are Founding rods.</h2>
       <ul class="checklist">
@@ -379,7 +380,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <h2 data-after-heading>Get one in time for Christmas.</h2>
       <ul class="checklist">
         <li>The Founding hundred have sold.</li>
-        <li>The Walkabout is still on sale.</li>
+        <!-- Steps aside once the heading itself says it (after the Christmas order-by time), so it isn't said twice. -->
+        <li data-before-christmas>The Walkabout is still on sale.</li>
         <li>Every rod comes with a spare tip.</li>
         <li>Every section can be replaced, so you buy it once and you&rsquo;ve got it for life.</li>
       </ul>
@@ -565,7 +567,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <details><summary>How heavy is it?</summary><p>About 125 g.</p></details>
       <details><summary>How long is it packed down?</summary><p>65 cm.</p></details>
       <details><summary>What&rsquo;s postage?</summary><p>Australia: $25, or $30 Express.<br>New Zealand: $45.<br>Papua New Guinea: $75.<br>Rest of the world: $80. The buyer pays any import taxes.</p></details>
-      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</p></details>
+      <!-- "When does it ship?": walkabout-shop.js swaps the Christmas lines for the after-Christmas one at "christmas_order_by" in assets/walkabout-shop.json. -->
+      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<span data-before-christmas><br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</span><span data-after-christmas hidden><br>Orders from now on may not arrive before Christmas.</span></p></details>
       <details><summary>How does the warranty work?</summary><p>Register the Purchase ID card from the box on the Barefoot website. Registered owners also get the Fuji guide codes for spare guides.</p></details>
       <details><summary>Can I swap or return a shirt or shorts?</summary><p>Shirts and shorts: happy to swap for a different size if returned unworn, in original condition, with tags on. You pay the return postage.<br>No refunds for change of mind on shirts and shorts.<br>This doesn&rsquo;t affect your rights under the Australian Consumer Law. Faulty items will be repaired, replaced or refunded.</p></details>
     </div>
@@ -688,6 +691,6 @@ document.addEventListener('click', function(e){
   box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=16" defer></script>
+<script src="assets/walkabout-shop.js?v=17" defer></script>
 </body>
 </html>

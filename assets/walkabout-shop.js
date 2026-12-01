@@ -17,12 +17,21 @@
   function checking(){ return live.open === true && live.clothing === 'checking'; }
   function outWords(){ return checking() ? ' (checking stock)' : ' (sold out)'; }
   var CHECKING = 'We are checking shirt and shorts stock right now, so they can\'t be ordered for a few minutes. Rods are fine to order.';
+  // Christmas. Until "christmas_order_by" (walkabout-shop.json, Darwin time) the clock counts down to it. From that
+  // second on, the page says the rod is still on sale but may not arrive before Christmas: the strip at the top, the
+  // offer heading and the line under it, the note under each price card and the "When does it ship?" answer all
+  // change by themselves, including for anyone who has the page open at the time. Lines marked data-before-christmas
+  // step aside and lines marked data-after-christmas show. Display only: it never changes a price or stops an order.
+  var AFTER_XMAS = 'Orders from now on may not arrive before Christmas.';
+  var xmasSeen; // what the words were last set for: true once they are in the after-Christmas state
+  function christmasBy(){ return shop && shop.christmas_order_by ? Date.parse(shop.christmas_order_by) : NaN; }
+  function christmasOver(){ var by = christmasBy(); return !isNaN(by) && Date.now() >= by; }
   // The note under each price card once Founding prices have ended. The same words are the built-in note in walkabout.html.
-  function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : 'Order by Monday 7 December for Christmas.'; }
+  function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : christmasOver() ? 'Every rod comes with a spare tip.' : 'Order by Monday 7 December for Christmas.'; }
 
   // Countdown under the offer heading. While Founding prices are on it counts down to "founding_ends",
   // with the rods-left line above it once fewer than "founding_count_below" are left.
-  // Once Founding prices have ended it counts down to "christmas_order_by", then shows nothing.
+  // Once Founding prices have ended it counts down to "christmas_order_by", then shows AFTER_XMAS (see above).
   // The checkout itself decides the price on the server: this is only the clock people see.
   // Once Founding prices have ended, the Founding-only words step aside for the ones that are still true.
   function switchWords(){
@@ -30,7 +39,11 @@
     [].forEach.call(document.querySelectorAll('[data-founding-only]'), function(el){ el.hidden = over; });
     [].forEach.call(document.querySelectorAll('[data-after-founding]'), function(el){ el.hidden = !over; });
     var h = document.querySelector('[data-after-heading]');
-    if (h) h.textContent = live.foundingLeft > 0 ? 'The Founding price has ended.' : 'Get one in time for Christmas.';
+    var xmas = christmasOver();
+    xmasSeen = xmas;
+    if (h) h.textContent = live.foundingLeft > 0 ? 'The Founding price has ended.' : xmas ? 'The Walkabout is still on sale.' : 'Get one in time for Christmas.';
+    [].forEach.call(document.querySelectorAll('[data-before-christmas]'), function(el){ el.hidden = xmas; });
+    [].forEach.call(document.querySelectorAll('[data-after-christmas]'), function(el){ el.hidden = !xmas; });
     [].forEach.call(document.querySelectorAll('[data-buy-label]'), function(el){ el.textContent = over ? 'Get a Walkabout' : 'Founding rods'; });
   }
 
@@ -65,16 +78,27 @@
         top = '<span class="hc-lead">Founding price ends in</span>' + tiles(ms) + (showCount ? '<span class="hc-tail"><b>' + live.foundingLeft + '</b> Founding ' + (live.foundingLeft === 1 ? 'rod' : 'rods') + ' left</span>' : '');
       }
     } else {
-      var by = shop.christmas_order_by ? Date.parse(shop.christmas_order_by) : NaN, left = by - Date.now();
+      var by = christmasBy(), left = by - Date.now(), after = false;
+      // The clock has just run out while the page is open: swap every Christmas line over, then come back here.
+      if (xmasSeen === false && christmasOver()) { build(); return; }
       if (left > 0) {
         html = 'Order in the next ' + time(left) + ' for Parcel Post before Christmas.';
         top = '<span class="hc-lead">Order in the next</span>' + tiles(left) + '<span class="hc-tail hc-long">for Parcel Post before Christmas</span>';
+      } else if (!isNaN(by)) {
+        // No clock from here on: the same spot (and the strip at the top) says the rod is still on sale. No red tiles.
+        after = true;
+        html = AFTER_XMAS;
+        top = '<span class="hc-lead">Still on sale.</span><span class="hc-tail">' + AFTER_XMAS + '</span>';
       }
     }
     el.hidden = !html;
-    if (head) { head.hidden = !top; if (top) head.innerHTML = top; }
+    if (head) {
+      head.hidden = !top;
+      head.classList.toggle('hc-after', after === true);
+      if (top && head.innerHTML !== top) head.innerHTML = top;
+    }
     if (!html) return;
-    el.innerHTML = html;
+    if (el.innerHTML !== html) el.innerHTML = html;
     if (!clockOn) { clockOn = true; setInterval(clock, 1000); }
   }
   function rodPrice(sku){ var r = shop.rods[sku]; return founding() ? r.founding : r.full; }
