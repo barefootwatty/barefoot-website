@@ -1,7 +1,9 @@
 // DRAFT shop checks. First saved from the 1 Dec 2026 Walkabout job (Founding sold out, Christmas order-by wording),
 // then brought up to date for the tidy-up after it: the Walkabout page is now built in its LASTING state and the
 // Christmas words take themselves down at "christmas_order_by" (assets/walkabout-shop.json), when GW's
-// after-Christmas words (1 Dec 2026) take their place.
+// after-Christmas words (1 Dec 2026) take their place. Then the Boxing Day tidy: at "christmas_words_end"
+// (midnight 25/26 December, Darwin) "Orders from now on may not arrive before Christmas." takes itself down
+// everywhere, the strip just says "Still on sale." and the shipping answer keeps its first line (sections 9 and 10).
 // NOT wired into prelaunch_audit.py or the Site check, and the expected words below are typed in by hand.
 // It only ever talks to a local copy of the site: every outside request (Meta pixel, YouTube, the live checkout)
 // is blocked, and the checkout's answer is fed in from a saved file.
@@ -26,12 +28,16 @@ const SHOP = JSON.parse(fs.readFileSync(path.join(REPO, 'assets/walkabout-shop.j
 const BEFORE = '2026-12-02T12:00:00+09:30';       // inside the Christmas window
 const AFTER = '2026-12-08T09:00:00+09:30';        // past "christmas_order_by" (midnight Monday 7 December)
 const AFTER_POST = '2026-12-11T09:00:00+09:30';   // past the 8 to 10 December posting line on the thank-you page
+const XMAS_EVE = '2026-12-24T12:00:00+09:30';     // still between the two times: the after-Christmas line shows
+const BOXING = '2026-12-27T09:00:00+09:30';       // past "christmas_words_end" (midnight 25/26 December)
 // The words (GW's, 1 Dec 2026). LASTING is what walkabout.html is built with, and all a visitor sees without the
 // script. XMAS is what the script adds until the deadline. PAST is the settled page after it: the lasting words plus
 // AFTER_LINE in the strip at the top, in the clock's spot under the heading and in the shipping answer.
 const AFTER_LINE = 'Orders from now on may not arrive before Christmas.';
 const LASTING = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.' };
 const PAST = { heading: LASTING.heading, note: LASTING.note, ship: LASTING.ship + '\n' + AFTER_LINE, strip: 'STILL ON SALE. ' + AFTER_LINE };
+// SETTLED is the page from Boxing Day on: the lasting words only, and just "Still on sale." in the strip.
+const SETTLED = { heading: LASTING.heading, note: LASTING.note, ship: LASTING.ship, strip: 'STILL ON SALE.' };
 const XMAS = { heading: 'Get one in time for Christmas.', note: 'Order by Monday 7 December for Christmas.', tick: 'The Walkabout is still on sale.',
   ship: 'The rods are in Darwin and every one is checked before it ships.\nOrder by Monday 7 December for Parcel Post before Christmas.\nOrders post between 8 and 10 December.' };
 const FOUNDING_LINE = 'The Founding hundred have sold.';   // the first tick-line, always there
@@ -56,7 +62,8 @@ const WATCH = () => {
     document.querySelectorAll('[data-after-heading]').forEach(el => put('heading', vis(el) ? el.textContent : '(hidden)'));
     document.querySelectorAll('[data-founding-only]').forEach(el => put('foundingBlocks', vis(el) ? 'SHOWING' : 'hidden'));
     document.querySelectorAll('[data-after-founding]').forEach(el => put('afterBlocks', vis(el) ? 'showing' : 'HIDDEN'));
-    document.querySelectorAll('[data-until]').forEach(el => put('untilLines', vis(el) ? 'SHOWING' : 'hidden'));
+    // untilLines are the Christmas lines (data-until only); a line marked data-from (with or without a data-until) is a fromLine
+    document.querySelectorAll('[data-until]:not([data-from])').forEach(el => put('untilLines', vis(el) ? 'SHOWING' : 'hidden'));
     document.querySelectorAll('[data-from]').forEach(el => put('fromLines', vis(el) ? 'SHOWING' : 'hidden'));
     const post = document.getElementById('cart-post'); if (post) put('postage', post.textContent);
     // every visible line that mentions Founding, and every visible line with dated wording
@@ -158,7 +165,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
   }
 
   // ---------- 2. Nothing wrong ever flashes: slow answer, failed answer, shop switched off ----------
-  for (const [when, clock] of [['after the deadline', AFTER], ['inside the Christmas window', BEFORE]]) {
+  for (const [when, clock] of [['after the deadline', AFTER], ['inside the Christmas window', BEFORE], ['after Boxing Day', BOXING]]) {
     for (const [name, api, settle] of [
       ['shop answers slowly (2.5 s)', answer(LIVE, 2500), (p) => loaded(p)],
       ['shop does not answer', fail(), (p) => p.waitForTimeout(2500)],
@@ -174,7 +181,9 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       const bad = flashReport(s);
       ok(bad.length === 0, '2. ' + when + ', ' + name + ': no Founding price wording ever shows', bad.join(' | '));
       ok(same(s['price:rod-spin'], ['$350']) && same(s['price:pair'], ['$650']) && same(s['price:kit'], ['$750']) && same(s.label, ['Get a Walkabout']), '   prices only ever read $350 / $650 / $750, buttons only ever "Get a Walkabout"', JSON.stringify([s['price:rod-spin'], s['price:pair'], s['price:kit'], s.label]));
-      if (clock === AFTER) {
+      if (clock === BOXING) {
+        ok(same(s.heading, [LASTING.heading]) && same(s.note, [LASTING.note]) && same(s.untilLines, ['hidden']) && same(s.fromLines, ['hidden']) && !(s.datedLines || []).length, '   heading and notes never change, no timed line ever shows, and no dated wording is ever seen', JSON.stringify([s.heading, s.note, s.untilLines, s.fromLines, s.datedLines]));
+      } else if (clock === AFTER) {
         ok(same(s.heading, [LASTING.heading]) && same(s.note, [LASTING.note]) && same(s.untilLines, ['hidden']) && onlyAfterLine(s.datedLines), '   heading and notes never change, the Christmas lines never show, and the only dated line ever seen is "' + AFTER_LINE + '"', JSON.stringify([s.heading, s.note, s.untilLines, s.datedLines]));
       } else {
         ok(same(s.heading, [LASTING.heading, XMAS.heading]) && same(s.note, [LASTING.note, XMAS.note]), '   heading and notes go from the lasting words to the Christmas words once the settings load, nothing else', JSON.stringify([s.heading, s.note]));
@@ -313,8 +322,93 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
     await ctx.close();
   }
 
+  // ---------- 9. Boxing Day: "Orders from now on may not arrive before Christmas." takes itself down ----------
+  const settledCheck = async (page, label) => {
+    const head = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim();
+    const st = await page.evaluate(() => ({ line: document.getElementById('founding-clock').hidden, head: document.getElementById('head-clock').hidden, end: document.getElementById('head-clock').classList.contains('hc-end'), href: document.getElementById('head-clock').getAttribute('href') }));
+    const words = [await text(page, '[data-after-heading]'), await page.locator('[data-note]').allTextContents(), await faq(page, 'When does it ship')];
+    ok(head === SETTLED.strip && !st.head && st.end && st.href === '#offer' && (await page.locator('#head-clock .hc-tile').count()) === 0, label + ': strip reads just "' + SETTLED.strip + '", still a link to the buy cards, no clock tiles', JSON.stringify({ head, st }));
+    ok(st.line, label + ': the line under the heading has gone', JSON.stringify(st));
+    ok(same(words, [SETTLED.heading, [SETTLED.note, SETTLED.note, SETTLED.note], SETTLED.ship]), label + ': heading "' + SETTLED.heading + '", notes "' + SETTLED.note + '", shipping answer first line only', JSON.stringify(words));
+    const d = await lines(page, DATED);
+    ok(d.length === 0, label + ': no Christmas or December wording left anywhere (every FAQ answer open)', JSON.stringify(d));
+    const f = await lines(page, /founding/);
+    ok(same(f, [FOUNDING_LINE]), label + ': only visible Founding line: "' + FOUNDING_LINE + '"', JSON.stringify(f));
+  };
+  const xmasEveCheck = async (page, label) => {
+    const head = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim(), line = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ').trim();
+    const words = [await text(page, '[data-after-heading]'), await text(page, '[data-note="pair"]'), await faq(page, 'When does it ship')];
+    ok(head === PAST.strip && line === AFTER_LINE && same(words, [PAST.heading, PAST.note, PAST.ship]), label + ': "' + AFTER_LINE + '" still in the strip, under the heading and in the shipping answer', JSON.stringify({ head, line, words }));
+  };
+  // Fresh loads either side of it, and on the second either side of midnight.
+  for (const [when, settled] of [[XMAS_EVE, false], ['2026-12-25T23:59:50+09:30', false], ['2026-12-26T00:00:01+09:30', true], [BOXING, true]]) {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date(when) });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(400);
+    const label = '9. Fresh load at Darwin time ' + when.slice(0, 19).replace('T', ' ');
+    if (settled) await settledCheck(page, label); else await xmasEveCheck(page, label);
+    if (when === BOXING) {
+      ok(await page.locator('.headbuy').isVisible() && await text(page, '.headbuy') === 'Get a Walkabout', '9. 27 Dec: header keeps the "Get a Walkabout" button beside the strip');
+      await page.locator('[data-add="rod-spin"]').click();
+      const cart = (await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ');
+      ok(/Total \$375/.test(cart) && !(await page.locator('#cart-go').isDisabled()), '9. 27 Dec: order box still works: one Spin = $350 + $25 postage = $375', cart.slice(0, 200));
+    }
+    await ctx.close();
+  }
+  // The page left open across midnight 25/26 December, with an order in the box.
+  {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date('2026-12-25T23:59:40+09:30') });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(300);
+    await page.selectOption('#size-shorts', 'XL');
+    await page.locator('[data-add="pair"]').click();
+    await xmasEveCheck(page, '9. Page open at 11:59 pm Fri 25 Dec');
+    await page.clock.runFor(30000);
+    await page.waitForTimeout(300);
+    await settledCheck(page, '9. Page left open over midnight 25/26 Dec');
+    const cart = (await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ');
+    const size = await page.locator('#size-shorts').inputValue();
+    ok(/The Pair/.test(cart) && /Total \$675/.test(cart) && size === 'XL', '9. Over midnight 25/26 Dec: the order in the box and the picked size are untouched', JSON.stringify({ size, cart: cart.slice(0, 160) }));
+    await ctx.close();
+  }
+  // A phone asleep across it: from Christmas night to Boxing Day morning, and from before 7 Dec right across both times.
+  for (const [from, to2, label] of [['2026-12-25T20:00:00+09:30', '2026-12-26T07:00:00+09:30', '8 pm Christmas Day to 7 am Boxing Day'], ['2026-12-06T20:00:00+09:30', '2026-12-27T07:00:00+09:30', '8 pm Sun 6 Dec to 7 am Sun 27 Dec (across both times)']]) {
+    const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+    await page.clock.install({ time: new Date(from) });
+    await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+    await loaded(page); await page.waitForTimeout(300);
+    await page.clock.setSystemTime(new Date(to2));   // the wall clock jumps; no timer runs
+    await page.clock.runFor(1100);
+    await settledCheck(page, '9. Phone asleep from ' + label + ', within a second of waking');
+    await ctx.close();
+  }
+
+  // ---------- 10. The strip with just "Still on sale.", 320px to 1600px ----------
+  // Same widths on 24 Dec (two lines) and 27 Dec (one line): the header must be no taller on 27 Dec, nothing may
+  // scroll sideways, and the "Get a Walkabout" button stays exactly where it is (the header on a computer, the foot bar on a phone).
+  for (const w of [320, 360, 375, 414, 520, 600, 601, 700, 820, 821, 1000, 1001, 1280, 1440, 1600]) {
+    const m = {};
+    for (const [state, clock] of [['xmas-eve', XMAS_EVE], ['boxing', BOXING]]) {
+      const phone = w <= 600;
+      const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce', viewport: { width: w, height: 800 }, deviceScaleFactor: 1 }, phone ? { isMobile: true, hasTouch: true } : {}), answer(LIVE));
+      await page.clock.install({ time: new Date(clock) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await loaded(page); await page.waitForTimeout(300);
+      m[state] = await page.evaluate(() => {
+        const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return b.width ? [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)] : null; };
+        return { iw: window.innerWidth, sw: document.documentElement.scrollWidth, hh: document.querySelector('header.site').offsetHeight, strip: r('#head-clock'), btn: r('.headbuy'), foot: r('.sectionnav [data-buy-label]'), logo: r('header.site img'), text: document.getElementById('head-clock').innerText.replace(/\s+/g, ' ').trim() };
+      });
+    }
+    const a = m['xmas-eve'], b = m.boxing;
+    const fits = b.strip && b.strip[0] >= b.logo[2] && b.strip[2] <= b.iw && b.sw <= b.iw && b.text === SETTLED.strip;
+    const buttonSame = same(a.btn, b.btn) && same(a.foot, b.foot) && (w <= 600 ? b.btn === null && b.foot && b.foot[2] <= b.iw : b.btn && b.strip[2] <= b.btn[0]);
+    ok(fits && b.hh <= a.hh && buttonSame, '10. ' + w + 'px, 27 Dec: "Still on sale." fits beside the logo, header ' + b.hh + 'px (24 Dec: ' + a.hh + 'px), button where it was, no sideways scroll', JSON.stringify({ a, b }));
+  }
+
   // ---------- 5. Widths, with screenshots of both states ----------
-  for (const [state, clock] of [['now', BEFORE], ['after-7-dec', AFTER]]) for (const [name, opts] of WIDTHS) {
+  for (const [state, clock] of [['now', BEFORE], ['after-7-dec', AFTER], ['24-dec', XMAS_EVE], ['27-dec', BOXING]]) for (const [name, opts] of WIDTHS) {
     const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), answer(LIVE));
     await page.clock.install({ time: new Date(clock) });
     await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });

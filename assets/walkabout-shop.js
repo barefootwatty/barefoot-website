@@ -22,19 +22,30 @@
   // with a spare tip." under each price, and AFTER_XMAS in the strip at the top, under the heading (where the clock
   // was) and in the shipping answer. walkabout.html is built with the lasting words, so they are written there too:
   // change both places.
+  // AFTER_XMAS itself takes itself down at "christmas_words_end" (Boxing Day): from then on the strip just says
+  // "Still on sale.", the line under the heading goes, and the shipping answer keeps its first line only.
   var AFTER_XMAS = 'Orders from now on may not arrive before Christmas.';
   function beforeChristmas(){ return Date.now() < Date.parse(shop && shop.christmas_order_by || ''); }
+  function christmasWordsOn(){ return !(Date.now() >= Date.parse(shop && shop.christmas_words_end || '')); }
+  // Which set of timed words the page should be showing: before christmas_order_by, between it and
+  // christmas_words_end, or after both. The clock compares this every second to catch up after a sleep.
+  function phase(){ return beforeChristmas() ? 'xmas' : christmasWordsOn() ? 'after' : 'settled'; }
   // The note under each price card once Founding prices have ended.
   function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : beforeChristmas() ? 'Order by Monday 7 December for Christmas.' : 'Every rod comes with a spare tip.'; }
-  // Timed lines on the page, both built hidden. A line marked data-until shows only until its time has passed;
-  // a line marked data-from shows only once its time has passed. The time is written on the line itself, or is
-  // the name of a time in walkabout-shop.json (data-until="christmas_order_by"). Until the settings have loaded,
-  // a named time reads as no time, so both kinds stay hidden.
+  // Timed lines on the page, all built hidden. A line marked data-until shows only until its time has passed;
+  // a line marked data-from shows only once its time has passed; a line marked with both shows only between the
+  // two. The time is written on the line itself, or is the name of a time in walkabout-shop.json
+  // (data-until="christmas_order_by"). Until the settings have loaded, a named time reads as no time, so every
+  // timed line stays hidden.
   function lineTime(el, attr){ var v = el.getAttribute(attr); return Date.parse(shop && shop[v] || v); }
   function untilLines(){
     var now = Date.now();
-    [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ el.hidden = !(now < lineTime(el, 'data-until')); });
-    [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ el.hidden = !(now >= lineTime(el, 'data-from')); });
+    [].forEach.call(document.querySelectorAll('[data-until],[data-from]'), function(el){
+      var show = true;
+      if (el.hasAttribute('data-from')) show = show && now >= lineTime(el, 'data-from');
+      if (el.hasAttribute('data-until')) show = show && now < lineTime(el, 'data-until');
+      el.hidden = !show;
+    });
   }
   // With the page left open, the words change by themselves at the moment the next time passes. Only the words are
   // redrawn (timeWords), never the order box, so a size someone has picked, or a checkout that is still opening, is
@@ -42,7 +53,7 @@
   // second and catches up the moment the screen wakes (see clock).
   var changeTimer, wordsFor;
   function nextChange(){
-    var now = Date.now(), next = Infinity, times = [Date.parse(shop.christmas_order_by || '')];
+    var now = Date.now(), next = Infinity, times = [Date.parse(shop.christmas_order_by || ''), Date.parse(shop.christmas_words_end || '')];
     [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ times.push(lineTime(el, 'data-until')); });
     [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ times.push(lineTime(el, 'data-from')); });
     times.forEach(function(t){ if (t > now && t < next) next = t; });
@@ -52,7 +63,7 @@
   // Every word on the page that depends on the time: the heading, the note under each price, the timed lines, the clock.
   function timeWords(){
     if (!shop) return;
-    wordsFor = beforeChristmas();
+    wordsFor = phase();
     if (!founding()) [].forEach.call(document.querySelectorAll('[data-note]'), function(n){ n.textContent = foundingOver(); });
     switchWords();
     untilLines();
@@ -80,9 +91,9 @@
     // (days, hrs, min, sec) with the words either side, and hides whenever this one does.
     var el = $('founding-clock'), head = $('head-clock');
     if (!el || !shop) return;
-    // The page has crossed christmas_order_by since its words were last set (for one, a phone that slept across it):
-    // set them all again now. timeWords comes back here once the words match the time.
-    if (wordsFor !== undefined && wordsFor !== beforeChristmas()) { timeWords(); return; }
+    // The page has crossed christmas_order_by or christmas_words_end since its words were last set (for one, a phone
+    // that slept across it): set them all again now. timeWords comes back here once the words match the time.
+    if (wordsFor !== undefined && wordsFor !== phase()) { timeWords(); return; }
     if (!live.open) { el.hidden = true; if (head) head.hidden = true; return; }
     var two = function(n){ return (n < 10 ? '0' : '') + n; };
     var tiles = function(ms){
@@ -114,21 +125,25 @@
         top = '<span class="hc-lead">Order in the next</span>' + tiles(left) + '<span class="hc-tail hc-long">for Parcel Post before Christmas</span>';
       } else if (!isNaN(by)) {
         // The clock has run out: the same two spots now say the rod is still on sale, with no clock and no red tiles.
-        // The rest of the page changes over at the same moment (see nextChange).
+        // The rest of the page changes over at the same moment (see nextChange). From christmas_words_end the strip
+        // just says "Still on sale." and the spot under the heading is empty, so it hides.
         after = true;
-        html = AFTER_XMAS;
-        top = '<span class="hc-lead">Still on sale.</span><span class="hc-tail">' + AFTER_XMAS + '</span>';
+        if (christmasWordsOn()) {
+          html = AFTER_XMAS;
+          top = '<span class="hc-lead">Still on sale.</span><span class="hc-tail">' + AFTER_XMAS + '</span>';
+        } else top = '<span class="hc-lead">Still on sale.</span>';
       }
     }
     el.hidden = !html;
     if (head) {
       head.hidden = !top;
       head.classList.toggle('hc-after', after === true);
+      head.classList.toggle('hc-end', after === true && !christmasWordsOn());
       if (top && head.innerHTML !== top) head.innerHTML = top;
     }
-    if (!html) return;
-    if (el.innerHTML !== html) el.innerHTML = html;
-    if (!clockOn) { clockOn = true; setInterval(clock, 1000); }
+    if (html && el.innerHTML !== html) el.innerHTML = html;
+    // Keeps ticking while anything shows, so it can catch up after a sleep (see the top of clock).
+    if ((html || top) && !clockOn) { clockOn = true; setInterval(clock, 1000); }
   }
   function rodPrice(sku){ var r = shop.rods[sku]; return founding() ? r.founding : r.full; }
   function kitPrice(){ return founding() ? shop.kit.founding : shop.kit.full; }

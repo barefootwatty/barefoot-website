@@ -1004,6 +1004,9 @@ section.navy .shopcart #cart-status{color:#9a3412;font-weight:600}
   .headclock.hc-after .hc-lead{font-size:min(.66rem,2.8vw)}
   .headclock.hc-after .hc-tail{max-width:16em;font-size:min(.8rem,3.4vw);line-height:1.25}
 }
+/* From Boxing Day (christmas_words_end) the strip is just "Still on sale.": one line, same spot, same link, the buy
+   button kept. walkabout-shop.js adds the hc-end class. */
+.nav a.headclock.hc-end{grid-template-areas:"lead";row-gap:0}
 @media(max-width:520px){.nav a.headbuy{padding:.8em 1.05em;font-size:.6rem;letter-spacing:.06em}}
 @media(max-width:340px){.nav a.headbuy{padding:.8em .8em;letter-spacing:.03em}}
 /* Deposit waitlist card: only shown once a rod has sold out */

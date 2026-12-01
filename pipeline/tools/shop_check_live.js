@@ -5,7 +5,9 @@
 // pressed. NB every request that is not to the Barefoot site itself is blocked, so the Meta pixel never fires and
 // these visits stay out of the ad numbers. The thank-you page is opened with that blocking too, so no sale is counted.
 // Which words /walkabout should show depends on the time: the Christmas words until "christmas_order_by" in the live
-// assets/walkabout-shop.json, GW's after-Christmas words after it (1 Dec 2026). The expected words are typed in below.
+// assets/walkabout-shop.json, GW's after-Christmas words after it (1 Dec 2026), and from "christmas_words_end"
+// (Boxing Day) the settled words: "Orders from now on may not arrive before Christmas." gone everywhere, the strip
+// just "Still on sale.". The expected words are typed in below.
 //
 // Run from anywhere (needs Node and Playwright with Chromium; behind a proxy it uses HTTPS_PROXY):
 //   mkdir -p /tmp/shoplive && node pipeline/tools/shop_check_live.js /tmp/shoplive
@@ -20,6 +22,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const AFTER_LINE = 'Orders from now on may not arrive before Christmas.';
 const PAST = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.\n' + AFTER_LINE, strip: 'STILL ON SALE. ' + AFTER_LINE };
+const SETTLED = { heading: PAST.heading, note: PAST.note, ship: 'The rods are in Darwin and every one is checked before it ships.', strip: 'STILL ON SALE.' };
 const FOUNDING_LINE = 'The Founding hundred have sold.';
 const XMAS = { heading: 'Get one in time for Christmas.', note: 'Order by Monday 7 December for Christmas.',
   ship: 'The rods are in Darwin and every one is checked before it ships.\nOrder by Monday 7 December for Parcel Post before Christmas.\nOrders post between 8 and 10 December.' };
@@ -71,8 +74,10 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, 'live-' + n + '
   const shop = await (await p0.request.get(SITE + '/assets/walkabout-shop.json', { headers: { 'Cache-Control': 'no-cache' } })).json();
   await c0.close();
   const xmas = Date.now() < Date.parse(shop.christmas_order_by);
-  const W = xmas ? XMAS : PAST;
-  console.log('Now is ' + (xmas ? 'before' : 'after') + ' christmas_order_by (' + shop.christmas_order_by + '), so /walkabout should show the ' + (xmas ? 'Christmas' : 'after-Christmas') + ' words.');
+  const settled = !xmas && Date.now() >= Date.parse(shop.christmas_words_end);
+  const W = xmas ? XMAS : settled ? SETTLED : PAST;
+  console.log('Now is ' + (xmas ? 'before christmas_order_by (' + shop.christmas_order_by + ')' : settled ? 'past christmas_words_end (' + shop.christmas_words_end + ')' : 'between christmas_order_by and christmas_words_end') + ', so /walkabout should show the ' + (xmas ? 'Christmas' : settled ? 'settled (Boxing Day on)' : 'after-Christmas') + ' words.');
+  ok(shop.christmas_words_end === '2026-12-26T00:00:00+09:30', 'Shop settings: christmas_words_end is midnight 25/26 December, Darwin time (' + shop.christmas_words_end + ')');
   const fLines = String(shop.closed_message).match(/founding/i);
   ok(!fLines, 'Shop settings: the closed message no longer mentions Founding ("' + shop.closed_message + '")');
 
@@ -98,7 +103,11 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, 'live-' + n + '
       ok(await faq(page, 'When does it ship') === W.ship, name + ' /walkabout: shipping answer', await faq(page, 'When does it ship'));
       const head = (await page.locator('#head-clock').innerText()).replace(/\s+/g, ' ').trim(), line = (await page.locator('#founding-clock').innerText()).replace(/\s+/g, ' ').trim();
       if (xmas) ok(/ORDER IN THE NEXT/i.test(head) && /^Order in the next /.test(line), name + ' /walkabout: countdown showing in the strip and under the heading', JSON.stringify({ head, line }));
-      else {
+      else if (settled) {
+        ok(head === SETTLED.strip && await page.locator('#founding-clock').isHidden() && (await page.locator('#head-clock .hc-tile').count()) === 0, name + ' /walkabout: no clock; strip reads just "' + SETTLED.strip + '" and the line under the heading has gone', JSON.stringify({ head, line }));
+        const d = await lines(page, /christmas|\d{1,2} December/);
+        ok(d.length === 0, name + ' /walkabout: no dated wording anywhere', JSON.stringify(d));
+      } else {
         ok(head === PAST.strip && line === AFTER_LINE && (await page.locator('#head-clock .hc-tile').count()) === 0, name + ' /walkabout: no clock; strip reads "' + PAST.strip + '" and the line under the heading "' + AFTER_LINE + '"', JSON.stringify({ head, line }));
         const d = await lines(page, /christmas|\d{1,2} December/);
         ok(d.length === 3 && d.every(l => l === AFTER_LINE), name + ' /walkabout: the only dated wording anywhere is "' + AFTER_LINE + '"', JSON.stringify(d));

@@ -9,6 +9,8 @@
   "founding_count_below": 101,
   "christmas_order_by": "2026-12-07T23:59:59+09:30",
   "_christmas_readme": "Until christmas_order_by has passed (Darwin time), the Walkabout page shows its Christmas words: the countdown, the heading 'Get one in time for Christmas.', the order-by note under each price and the order-by lines in the shipping answer. From that second on it shows its lasting words by itself: the heading 'The Walkabout is still on sale.', 'Every rod comes with a spare tip.' under each price, and 'Orders from now on may not arrive before Christmas.' in the strip at the top (with the buy button), under the heading and in the shipping answer. Nothing to edit on the day. Display only: it never changes a price or stops an order.",
+  "christmas_words_end": "2026-12-26T00:00:00+09:30",
+  "_christmas_words_end_readme": "From christmas_words_end (Boxing Day, Darwin time) 'Orders from now on may not arrive before Christmas.' takes itself down everywhere on the Walkabout page: the strip at the top just says 'Still on sale.' (buy button kept), the line under the heading goes, and the shipping answer keeps its first line only. Nothing to edit on the day. Display only: it never changes a price or stops an order.",
   "checkout_notes": { "_readme": "The line buyers see beside the Pay button on the Stripe page, for orders with a rod in them. The first step whose 'until' time (Darwin) has not passed is used; 'after' is used once they all have. Plain words only, no links.",
     "steps": [
       { "until": "2026-12-01T23:59:59+09:30", "text": "Posted from Darwin by Thursday 3 December. Every rod comes with a spare tip." },
