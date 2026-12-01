@@ -10,12 +10,15 @@
   var $ = function(id){ return document.getElementById(id); };
   var money = function(c){ return '$' + (c % 100 ? (c/100).toFixed(2) : (c/100)); };
 
-  function founding(){ return !live.open || live.founding !== false; }
+  // Founding prices are only ever shown once the checkout has said they are on. Until it answers (and if it
+  // cannot), the page stays in the full-price state it is built in: the Founding hundred sold on 1 December 2026.
+  function founding(){ return live.open === true && live.founding !== false; }
   // True while the checkout cannot read shirt and shorts stock from the Sheet. Rods are not affected.
   function checking(){ return live.open === true && live.clothing === 'checking'; }
   function outWords(){ return checking() ? ' (checking stock)' : ' (sold out)'; }
   var CHECKING = 'We are checking shirt and shorts stock right now, so they can\'t be ordered for a few minutes. Rods are fine to order.';
-  function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : 'The Founding rods have sold.'; }
+  // The note under each price card once Founding prices have ended. The same words are the built-in note in walkabout.html.
+  function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : 'Order by Monday 7 December for Christmas.'; }
 
   // Countdown under the offer heading. While Founding prices are on it counts down to "founding_ends",
   // with the rods-left line above it once fewer than "founding_count_below" are left.
@@ -23,11 +26,11 @@
   // The checkout itself decides the price on the server: this is only the clock people see.
   // Once Founding prices have ended, the Founding-only words step aside for the ones that are still true.
   function switchWords(){
-    var over = live.open === true && live.founding === false;
+    var over = !founding();
     [].forEach.call(document.querySelectorAll('[data-founding-only]'), function(el){ el.hidden = over; });
     [].forEach.call(document.querySelectorAll('[data-after-founding]'), function(el){ el.hidden = !over; });
     var h = document.querySelector('[data-after-heading]');
-    if (h) h.textContent = live.foundingLeft > 0 ? 'The Founding price has ended.' : 'The Founding hundred have sold.';
+    if (h) h.textContent = live.foundingLeft > 0 ? 'The Founding price has ended.' : 'Get one in time for Christmas.';
     [].forEach.call(document.querySelectorAll('[data-buy-label]'), function(el){ el.textContent = over ? 'Get a Walkabout' : 'Founding rods'; });
   }
 

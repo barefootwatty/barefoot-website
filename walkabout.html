@@ -42,7 +42,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
     <span><img src="assets/logo-white.png" alt="Barefoot Fishing Safaris"></span>
     <!-- Countdown clock. Filled by the same clock in walkabout-shop.js that fills #founding-clock further down. A click on it goes to the buy cards. -->
     <a class="headclock" id="head-clock" href="#offer" hidden></a>
-    <a class="btn btn-hero headbuy" href="#offer" data-buy-label>Founding rods</a>
+    <a class="btn btn-hero headbuy" href="#offer" data-buy-label>Get a Walkabout</a>
   </nav>
 </header>
 
@@ -362,7 +362,12 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
 <section class="navy eucalypt" id="offer">
   <div class="wrap">
     <div class="section-head" style="max-width:760px">
-      <div data-founding-only>
+      <!-- The Founding hundred sold on 1 December 2026, so the page is built in the full-price state: the Founding
+           blocks (data-founding-only) start hidden and the after-Founding ones (data-after-founding) start showing.
+           walkabout-shop.js only swaps them back if the checkout says Founding prices are on.
+           The heading below, the note under each price card and the two button labels are also written in
+           walkabout-shop.js: change the words in both places. -->
+      <div data-founding-only hidden>
       <h2>The first hundred are Founding rods.</h2>
       <ul class="checklist">
         <li>They&rsquo;re the lowest price these will ever be.</li>
@@ -370,10 +375,10 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <li>If you break a section in the first year, I&rsquo;ll replace it.</li>
       </ul>
       </div>
-      <!-- Shown by walkabout-shop.js once Founding prices have ended (the heading is set there too). -->
-      <div data-after-founding hidden>
-      <h2 data-after-heading>The Founding price has ended.</h2>
+      <div data-after-founding>
+      <h2 data-after-heading>Get one in time for Christmas.</h2>
       <ul class="checklist">
+        <li>The Founding hundred have sold.</li>
         <li>The Walkabout is still on sale.</li>
         <li>Every rod comes with a spare tip.</li>
         <li>Every section can be replaced, so you buy it once and you&rsquo;ve got it for life.</li>
@@ -401,8 +406,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <div class="card shopcard">
         <div class="season">1 rod</div>
         <h3>Single</h3>
-        <p class="shopprice"><span data-price="rod-spin">$295</span></p>
-        <p class="shopnote" data-note="rod-spin">Founding price. Then $350.</p>
+        <p class="shopprice"><span data-price="rod-spin">$350</span></p>
+        <p class="shopnote" data-note="rod-spin">Order by Monday 7 December for Christmas.</p>
         <ul class="checklist">
           <li>1 Walkabout, spin or baitcast.</li>
           <li>Comes with a spare tip.</li>
@@ -416,8 +421,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <div class="card shopcard hero-offer">
         <div class="season">This is the one I&rsquo;d buy</div>
         <h3>The Pair</h3>
-        <p class="shopprice"><span data-price="pair">$550</span></p>
-        <p class="shopnote" data-note="pair">Founding price. Then $650.</p>
+        <p class="shopprice"><span data-price="pair">$650</span></p>
+        <p class="shopnote" data-note="pair">Order by Monday 7 December for Christmas.</p>
         <ul class="checklist">
           <li>1 spin and 1 baitcast.</li>
           <li>Each rod comes with a spare tip: 4 tips between 2 rods.</li>
@@ -437,8 +442,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <div class="kitbody">
         <div class="season" data-kitleft>First 30 only</div>
         <h3>Expedition Kit</h3>
-        <p class="shopprice"><span data-price="kit">$650</span></p>
-        <p class="shopnote" data-note="kit">Founding price. Then $750.</p>
+        <p class="shopprice"><span data-price="kit">$750</span></p>
+        <p class="shopnote" data-note="kit">Order by Monday 7 December for Christmas.</p>
         <ul class="checklist">
           <li>The Pair: 1 spin, 1 baitcast, each with a spare tip.</li>
           <li class="merchline"><span>Guide Series shirt, collared or hooded.</span><span class="linethumbs"><a class="linethumb" href="#kit-collared"><picture><source type="image/avif" srcset="assets/img/walkabout-merch-collared-front-thumbs-160.avif"><img src="assets/img/walkabout-merch-collared-front-thumbs-160.jpg" width="160" height="292" alt="The collared Guide Series shirt" loading="lazy" decoding="async"></picture></a><a class="linethumb" href="#kit-hooded"><picture><source type="image/avif" srcset="assets/img/walkabout-merch-hooded-front-hood-up-160.avif"><img src="assets/img/walkabout-merch-hooded-front-hood-up-160.jpg" width="160" height="284" alt="The hooded Guide Series shirt" loading="lazy" decoding="async"></picture></a></span></li>
@@ -504,7 +509,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
     <h3 style="margin-top:2.6rem">Add to your order</h3>
     <div class="shopextras" id="shop-extras"></div>
 
-    <div data-founding-only>
+    <div data-founding-only hidden>
     <h3 style="margin-top:2.6rem">Every Founding rod also comes with</h3>
     <ul class="checklist">
       <li>Free postage in Australia.</li>
@@ -521,7 +526,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
 <section class="cream">
   <div class="wrap">
     <div class="section-head readcol">
-      <div data-founding-only>
+      <div data-founding-only hidden>
       <h2>Break a section in year one, we replace it.</h2>
       <ul class="checklist">
         <li>That&rsquo;s for every Founding rod.</li>
@@ -529,7 +534,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <li>Replacement sections are for the registered original owner, including someone given the rod as a gift.</li>
       </ul>
       </div>
-      <div data-after-founding hidden>
+      <div data-after-founding>
       <h2>Break a section and you don&rsquo;t need a new rod.</h2>
       <ul class="checklist">
         <li>A replacement section is $90, and you keep fishing on the spare tip while it&rsquo;s in the post.</li>
@@ -559,8 +564,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <details><summary>Do the tips really swap?</summary><p>Yes. The tips share one guide setup across the spin and the baitcast.</p></details>
       <details><summary>How heavy is it?</summary><p>About 125 g.</p></details>
       <details><summary>How long is it packed down?</summary><p>65 cm.</p></details>
-      <details><summary>What&rsquo;s postage?</summary><p>Australia: free for Founding rods. Otherwise $25, or $30 Express.<br>New Zealand: $45.<br>Papua New Guinea: $75.<br>Rest of the world: $80. The buyer pays any import taxes.</p></details>
-      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships. Orders in by midnight Tuesday 1 December post by Thursday 3 December. After that, orders post between 8 and 10 December. Order by Monday 7 December for Parcel Post before Christmas.</p></details>
+      <details><summary>What&rsquo;s postage?</summary><p>Australia: $25, or $30 Express.<br>New Zealand: $45.<br>Papua New Guinea: $75.<br>Rest of the world: $80. The buyer pays any import taxes.</p></details>
+      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</p></details>
       <details><summary>How does the warranty work?</summary><p>Register the Purchase ID card from the box on the Barefoot website. Registered owners also get the Fuji guide codes for spare guides.</p></details>
       <details><summary>Can I swap or return a shirt or shorts?</summary><p>Shirts and shorts: happy to swap for a different size if returned unworn, in original condition, with tags on. You pay the return postage.<br>No refunds for change of mind on shirts and shorts.<br>This doesn&rsquo;t affect your rights under the Australian Consumer Law. Faulty items will be repaired, replaced or refunded.</p></details>
     </div>
@@ -596,7 +601,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
     <a class="snlink" href="#tips">The tips</a>
     <a class="snlink" href="#tested">Tested</a>
     <a class="snlink" href="#build">The build</a>
-    <a class="btn btn-hero" href="#offer" data-buy-label>Founding rods</a>
+    <a class="btn btn-hero" href="#offer" data-buy-label>Get a Walkabout</a>
   </div>
 </nav>
 
@@ -683,6 +688,6 @@ document.addEventListener('click', function(e){
   box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=15" defer></script>
+<script src="assets/walkabout-shop.js?v=16" defer></script>
 </body>
 </html>
