@@ -67,6 +67,9 @@ GLOSSARY = [
     (r"\bthe daily\b(?!\s+(?:basis|routine|rate|grind|life|news|paper|dose|special))",
      "the Daly"),
     (r"\bunidad\b", "Uniden"),
+    # Added 4 Dec 2026: the sponsor comes out as "UniDen" in 13 raw transcripts.
+    # Casing only (flags=re.I); the lower-case "uniden.com.au" URL is left alone.
+    (r"\bUniDen\b(?!\.com)", "Uniden"),
     (r"\bdarramundi\b", "barramundi"), (r"\bkokatoo\b", "Kakadu"),
 
     # --- Added 5 Oct 2026, from the Sep 2026 batch. Counts are hits across
