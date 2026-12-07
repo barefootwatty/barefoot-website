@@ -168,6 +168,67 @@
     return live.extras[sku] == null ? 0 : live.extras[sku];
   }
 
+  // ---------- Meta shop: product links, pixel product ids, the Product block ----------
+  // The four products Meta knows about (assets/walkabout-shop.json "catalog", /api/meta-catalog). Shirts and shorts
+  // on their own are not catalogue products, so they never go to Meta as ids.
+  var PRODUCTS = ['rod-spin', 'rod-baitcast', 'pair', 'kit'];
+  // /walkabout?buy=<id> is the link on each product in the Meta shop. Read once; anything else in the address is ignored.
+  var BUY_ID = (function(){ try { var b = new URLSearchParams(location.search).get('buy'); return PRODUCTS.indexOf(b) > -1 ? b : ''; } catch (e) { return ''; } })();
+  var buyDone = false;
+  function productPrice(id){ return id === 'kit' ? kitPrice() : rodPrice(id); }
+  // An Expedition Kit can be ordered right now: kits left, both rods left, and at least one shirt size and one
+  // shorts size in stock. The same rule as the Meta feed (api/meta-catalog.js).
+  function kitOnSale(){
+    if (!live.open || checking() || !(live.kitsLeft >= 1) || !(live.left.spin >= 1) || !(live.left.baitcast >= 1)) return false;
+    var any = function(sku){ return Object.keys(shop.extras[sku].sizes).some(function(size){ return leftOf(sku + '|' + size) >= 1; }); };
+    return shop.kit.shirts.some(any) && any(shop.kit.shorts);
+  }
+  function onSale(id){ return id === 'kit' ? kitOnSale() : live.open === true && leftOf(id) >= 1; }
+  // Opens the page with the product from ?buy= picked, once the checkout has said it can be sold. A rod or the
+  // Pair goes straight into the order box, with the box in view and ready to pay. The Kit needs a shirt and
+  // sizes picked, so the page goes to the Kit's pickers. A sold-out or unknown id leaves the page as it is.
+  function buyLink(){
+    if (buyDone || !BUY_ID || !live.open) return;
+    buyDone = true;
+    if (!onSale(BUY_ID)) return;
+    if (BUY_ID === 'kit') { var k = document.querySelector('.kitpick'); if (k) k.scrollIntoView({block: 'center'}); return; }
+    if (!cart[BUY_ID]) { cart[BUY_ID] = 1; render(); }
+    // The whole box in view where it fits (computers). On a phone the box is taller than the screen, so its top
+    // goes just under the header: what is in the order, the postage and the total show, with the button a short scroll below.
+    var box = $('shop-cart'), head = document.querySelector('header.site'), top = head ? head.getBoundingClientRect().height + 12 : 12;
+    if (box.offsetHeight + top < window.innerHeight - 70) box.scrollIntoView({block: 'center'});
+    else window.scrollTo({top: Math.max(0, box.getBoundingClientRect().top + window.pageYOffset - top)});
+  }
+  // Meta pixel ViewContent, sent once the checkout has answered (or could not), so the price is the one the checkout
+  // would charge. With ?buy= it names that product; otherwise all four, valued at the lowest price on the page.
+  // Only on a page that asks for it (data-pixel-view on <body>). It can never hold anything up.
+  var viewed = false;
+  function viewContent(){
+    if (viewed || !document.body || !document.body.hasAttribute('data-pixel-view')) return;
+    viewed = true;
+    try {
+      if (typeof fbq !== 'function') return;
+      var ids = BUY_ID ? [BUY_ID] : PRODUCTS.slice(), data = {content_name: 'Walkabout', content_ids: ids, content_type: 'product', currency: 'AUD'};
+      if (shop) data.value = Math.min.apply(null, ids.map(productPrice)) / 100;
+      fbq('track', 'ViewContent', data);
+    } catch (e) {}
+  }
+  // The Product block in the page head (written from the settings by pipeline/tools/walkabout_meta.py, in the
+  // page's lasting state) is brought up to the checkout's live price and stock once it answers.
+  function productBlock(){
+    try {
+      var el = $('walkabout-products');
+      if (!el || !live.open) return;
+      var ld = JSON.parse(el.textContent);
+      (ld['@graph'] || []).forEach(function(p){
+        if (PRODUCTS.indexOf(p.sku) < 0 || !p.offers) return;
+        p.offers.price = (productPrice(p.sku) / 100).toFixed(2);
+        p.offers.availability = 'https://schema.org/' + (onSale(p.sku) ? 'InStock' : 'OutOfStock');
+      });
+      el.textContent = JSON.stringify(ld);
+    } catch (e) {}
+  }
+
   function postage(){
     var region = $('cart-region').value, p = shop.postage[region], hasRod = false, any = false;
     Object.keys(cart).forEach(function(s){ any = true; if (shop.rods[s] || s.indexOf('kit|') === 0) hasRod = true; });
@@ -305,7 +366,25 @@
     $('cart-go').addEventListener('click', function(){
       var go = this; go.disabled = true; go.textContent = 'Opening checkout…';
       // Meta pixel: a checkout has started, with the order panel total. It only tells Facebook; it can never hold up or stop the checkout.
-      try { if (typeof fbq === 'function') fbq('track', 'InitiateCheckout', {value: parseFloat($('cart-total').textContent.replace(/[^0-9.]/g, '')) || 0, currency: 'AUD'}); } catch (e) {}
+      // content_ids are the Meta shop products in the order (a kit in any sizes is 'kit'); shirts and shorts on their own are not sent.
+      try {
+        if (typeof fbq === 'function') {
+          var ic = {value: parseFloat($('cart-total').textContent.replace(/[^0-9.]/g, '')) || 0, currency: 'AUD'}, contents = [];
+          Object.keys(cart).forEach(function(s){
+            var id = s.indexOf('kit|') === 0 ? 'kit' : (PRODUCTS.indexOf(s) > -1 ? s : '');
+            if (!id) return;
+            var have = contents.filter(function(c){ return c.id === id; })[0];
+            if (have) have.quantity += cart[s]; else contents.push({id: id, quantity: cart[s]});
+          });
+          if (contents.length) {
+            ic.content_ids = contents.map(function(c){ return c.id; });
+            ic.contents = contents;
+            ic.content_type = 'product';
+            ic.num_items = contents.reduce(function(n, c){ return n + c.quantity; }, 0);
+          }
+          fbq('track', 'InitiateCheckout', ic);
+        }
+      } catch (e) {}
       fetch('/api/walkabout-checkout', {method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({from: location.pathname.replace(/\.html$/, ''), region: $('cart-region').value, waitlist: $('cart-waitlist').checked,
           items: Object.keys(cart).map(function(s){ return {sku:s, qty:cart[s]}; })})})
@@ -322,8 +401,11 @@
     });
     fetch('assets/walkabout-shop.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(s){
       shop = s; build();
-      return fetch('/api/walkabout-checkout').then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok) { checked = true; live = j; build(); } });
-    }).catch(function(){ if (shop) render(); });
+      return fetch('/api/walkabout-checkout').then(function(r){ return r.json(); }).then(function(j){
+        if (j && j.ok) { checked = true; live = j; build(); productBlock(); buyLink(); }
+        viewContent();
+      });
+    }).catch(function(){ if (shop) render(); viewContent(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

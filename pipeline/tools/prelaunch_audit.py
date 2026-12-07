@@ -155,12 +155,18 @@ def main():
     dates_problems, dates_note = dates_check.tests(ROOT)
     report("Trip dates tests", dates_problems)
 
+    # Walkabout shop: the Product block on walkabout.html, the Meta catalogue words and the
+    # shipping & returns page must all match assets/walkabout-shop.json and the Walkabout page.
+    import walkabout_meta
+    walkabout_problems = walkabout_meta.out_of_step(ROOT)
+    report("Walkabout catalogue / Product block / shipping page out of step", walkabout_problems)
+
     hard = (len(set(broken)) + len(set(dead_anchors)) + len(missing_meta["title"])
-            + len(missing_meta["description"]) + len(stale_prices) + len(dates_problems))
+            + len(missing_meta["description"]) + len(stale_prices) + len(dates_problems) + len(walkabout_problems))
     if hard:
         print(f"FAIL — {hard} hard problems")
         return 1
-    print("PASS — no broken links, no dead anchors, every page titled and described, prices match pricing.json, "
+    print("PASS — no broken links, no dead anchors, every page titled and described, prices match pricing.json, Walkabout catalogue matches, "
           + dates_note)
     return 0
 

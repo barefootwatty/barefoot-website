@@ -28,14 +28,104 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '2251866841589597');
 fbq('track', 'PageView');
-fbq('track', 'ViewContent', {content_name: 'Walkabout', currency: 'AUD'});
+/* ViewContent is sent by walkabout-shop.js once the checkout has answered, with the product ids and price (data-pixel-view below). */
 </script>
 <noscript><img height="1" width="1" style="display:none" alt=""
 src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscript=1"
 /></noscript>
 <!-- End Meta Pixel -->
+<!-- Product block for search engines. Written from assets/walkabout-shop.json by pipeline/tools/walkabout_meta.py: never edit it by hand. -->
+<!-- PRODUCT:LD -->
+<script type="application/ld+json" id="walkabout-products">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Product",
+   "@id": "https://barefootfishingsafaris.com.au/walkabout#rod-spin",
+   "sku": "rod-spin",
+   "name": "Walkabout Spin (Single, with a spare tip)",
+   "description": "A spare tip with every rod. 7’2\", 10 to 17 lb, extra fast. Casts 1/4 to 5/8 oz lures. 4 pieces. Spin and baitcast on the same blank. Weighs about 125 g. Packed length: 65 cm. Toray T1100 carbon blank, chosen for strength. Genuine Fuji guides, not micro guides, so they take heavy leaders. Fuji downlocking reel seat and a split cork grip. Every section can be replaced, so you buy it once and you’ve got it for life. 2027 Darwin Barra Bite-Time Calendar.",
+   "image": "https://barefootfishingsafaris.com.au/assets/img/walkabout-tips-spin-1600.jpg",
+   "brand": {
+    "@type": "Brand",
+    "name": "Barefoot Fishing Safaris"
+   },
+   "offers": {
+    "@type": "Offer",
+    "url": "https://barefootfishingsafaris.com.au/walkabout?buy=rod-spin",
+    "price": "350.00",
+    "priceCurrency": "AUD",
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition"
+   }
+  },
+  {
+   "@type": "Product",
+   "@id": "https://barefootfishingsafaris.com.au/walkabout#rod-baitcast",
+   "sku": "rod-baitcast",
+   "name": "Walkabout Baitcast (Single, with a spare tip)",
+   "description": "A spare tip with every rod. 7’2\", 10 to 17 lb, extra fast. Casts 1/4 to 5/8 oz lures. 4 pieces. Spin and baitcast on the same blank. Weighs about 125 g. Packed length: 65 cm. Toray T1100 carbon blank, chosen for strength. Genuine Fuji guides, not micro guides, so they take heavy leaders. Fuji downlocking reel seat and a split cork grip. Every section can be replaced, so you buy it once and you’ve got it for life. 2027 Darwin Barra Bite-Time Calendar.",
+   "image": "https://barefootfishingsafaris.com.au/assets/img/walkabout-tips-baitcast-1600.jpg",
+   "brand": {
+    "@type": "Brand",
+    "name": "Barefoot Fishing Safaris"
+   },
+   "offers": {
+    "@type": "Offer",
+    "url": "https://barefootfishingsafaris.com.au/walkabout?buy=rod-baitcast",
+    "price": "350.00",
+    "priceCurrency": "AUD",
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition"
+   }
+  },
+  {
+   "@type": "Product",
+   "@id": "https://barefootfishingsafaris.com.au/walkabout#pair",
+   "sku": "pair",
+   "name": "Walkabout Pair (1 spin, 1 baitcast, each with a spare tip)",
+   "description": "1 spin and 1 baitcast. Each rod comes with a spare tip: 4 tips between 2 rods. The tips swap between the spin and the baitcast. Barefoot baitcaster reel cover. 7’2\", 10 to 17 lb, extra fast. Casts 1/4 to 5/8 oz lures. 4 pieces. Spin and baitcast on the same blank. Weighs about 125 g. Packed length: 65 cm. Toray T1100 carbon blank, chosen for strength. Genuine Fuji guides, not micro guides, so they take heavy leaders. Fuji downlocking reel seat and a split cork grip. Every section can be replaced, so you buy it once and you’ve got it for life. 2027 Darwin Barra Bite-Time Calendar.",
+   "image": "https://barefootfishingsafaris.com.au/assets/img/walkabout-packed-1600.jpg",
+   "brand": {
+    "@type": "Brand",
+    "name": "Barefoot Fishing Safaris"
+   },
+   "offers": {
+    "@type": "Offer",
+    "url": "https://barefootfishingsafaris.com.au/walkabout?buy=pair",
+    "price": "650.00",
+    "priceCurrency": "AUD",
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition"
+   }
+  },
+  {
+   "@type": "Product",
+   "@id": "https://barefootfishingsafaris.com.au/walkabout#kit",
+   "sku": "kit",
+   "name": "Walkabout Expedition Kit (the Pair with spare tips, a Guide Series shirt and footy shorts)",
+   "description": "The Pair: 1 spin, 1 baitcast, each with a spare tip. Guide Series shirt, collared or hooded. Barefoot footy shorts. Barefoot baitcaster reel cover. The tips swap between the spin and the baitcast. 7’2\", 10 to 17 lb, extra fast. Casts 1/4 to 5/8 oz lures. 4 pieces. Spin and baitcast on the same blank. Weighs about 125 g. Packed length: 65 cm. Toray T1100 carbon blank, chosen for strength. Genuine Fuji guides, not micro guides, so they take heavy leaders. Fuji downlocking reel seat and a split cork grip. Every section can be replaced, so you buy it once and you’ve got it for life. 2027 Darwin Barra Bite-Time Calendar.",
+   "image": "https://barefootfishingsafaris.com.au/assets/img/walkabout-merch-expedition-kit-1600.jpg",
+   "brand": {
+    "@type": "Brand",
+    "name": "Barefoot Fishing Safaris"
+   },
+   "offers": {
+    "@type": "Offer",
+    "url": "https://barefootfishingsafaris.com.au/walkabout?buy=kit",
+    "price": "750.00",
+    "priceCurrency": "AUD",
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition"
+   }
+  }
+ ]
+}
+</script>
+<!-- /PRODUCT:LD -->
 </head>
-<body class="has-sectionnav">
+<body class="has-sectionnav" data-pixel-view>
 
 <header class="site">
   <nav class="nav">
@@ -598,7 +688,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       </div>
     </div>
     <div class="foot-note">
-      <span>&copy; <span class="copyyear">2026</span><script>document.currentScript.previousSibling.textContent=new Date().getFullYear()</script> Barefoot Fishing Safaris · Coolalinga, Northern Territory · <a href="privacy-policy.html" style="color:inherit">Privacy</a></span>
+      <span>&copy; <span class="copyyear">2026</span><script>document.currentScript.previousSibling.textContent=new Date().getFullYear()</script> Barefoot Fishing Safaris · Coolalinga, Northern Territory · <a href="privacy-policy.html" style="color:inherit">Privacy</a> &middot; <a href="shipping-returns.html" style="color:inherit">Shipping &amp; returns</a></span>
       <span>Fish with Watty · 0417 272 871</span>
     </div>
   </div>
@@ -697,6 +787,6 @@ document.addEventListener('click', function(e){
   box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=18" defer></script>
+<script src="assets/walkabout-shop.js?v=19" defer></script>
 </body>
 </html>

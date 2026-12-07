@@ -1,4 +1,6 @@
-// DRAFT shop checks. First saved from the 1 Dec 2026 Walkabout job (Founding sold out, Christmas order-by wording),
+// DRAFT shop checks. Section 11 (8 Dec 2026) covers the Meta shop: ?buy= links, pixel product ids, the Product block
+// and the shipping & returns page.
+// First saved from the 1 Dec 2026 Walkabout job (Founding sold out, Christmas order-by wording),
 // then brought up to date for the tidy-up after it: the Walkabout page is now built in its LASTING state and the
 // Christmas words take themselves down at "christmas_order_by" (assets/walkabout-shop.json), when GW's
 // after-Christmas words (1 Dec 2026) take their place. Then the Boxing Day tidy: at "christmas_words_end"
@@ -528,6 +530,145 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
     ok(fs.existsSync(path.join(REPO, 'walkabout-early.html')), '8. walkabout-early.html is still in the repo');
     const legacy = fs.readFileSync(path.join(REPO, 'pipeline/legacy-paths.txt'), 'utf8').split('\n');
     ok(legacy.includes('/walkabout-early'), '8. /walkabout-early is on the list the weekly Site check follows');
+  }
+
+  // ---------- 11. Meta shop (8 Dec 2026): ?buy= product links, pixel product ids, the Product block, shipping page ----------
+  // The pixel's own script is blocked (it is not on this site), so fbq stays the stub from the page head and every call
+  // waits in fbq.queue, where these checks read it.
+  {
+    const events = (page) => page.evaluate(() => (window.fbq && window.fbq.queue || []).map(a => JSON.parse(JSON.stringify([].slice.call(a)))));
+    const cartText = (page) => page.locator('#cart-lines').innerText();
+    const inView = (page, sel) => page.evaluate((sl) => { const r = document.querySelector(sl).getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }, sel);
+    const settle = async (page) => { await loaded(page); await page.waitForTimeout(1500); };
+    const NAMES = { 'rod-spin': 'Single, Spin, with a spare tip', 'rod-baitcast': 'Single, Baitcast, with a spare tip', pair: 'The Pair, each with a spare tip' };
+    for (const [name, opts] of WIDTHS) {
+      for (const id of ['rod-spin', 'rod-baitcast', 'pair']) {
+        const { ctx, page } = await newPage(browser, opts, answer(LIVE));
+        await page.clock.install({ time: new Date(AFTER) });
+        await page.goto(BASE + '/walkabout.html?buy=' + id, { waitUntil: 'load' });
+        await settle(page);
+        const c = await cartText(page);
+        // On a phone the order box is taller than the screen: its top (the order and the total) shows, the button a short scroll below.
+        const seen = name.startsWith('phone') ? await inView(page, '#cart-lines') && await inView(page, '#cart-total') : await inView(page, '#cart-go');
+        ok(c.includes(NAMES[id]) && (c.match(/\$/g) || []).length === 1 && !(await page.locator('#cart-go').isDisabled()) && seen,
+          `11. ${name}: ?buy=${id} opens with it in the order box, the box in view and Go to checkout ready`, c);
+        if (id === 'pair') await shot(page, 'buy-pair-' + name);   // exactly where the link lands
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await newPage(browser, opts, answer(LIVE));
+        await page.clock.install({ time: new Date(AFTER) });
+        await page.goto(BASE + '/walkabout.html?buy=kit', { waitUntil: 'load' });
+        await settle(page);
+        ok(await inView(page, '.kitpick') && /Nothing in your order yet/.test(await cartText(page)), `11. ${name}: ?buy=kit goes to the Kit's shirt and size pickers (sizes are the buyer's to pick)`);
+        await shot(page, 'buy-kit-' + name);
+        await ctx.close();
+      }
+    }
+    const soldSpin = JSON.parse(JSON.stringify(LIVE)); soldSpin.left.spin = 0;
+    const noShorts = JSON.parse(JSON.stringify(LIVE)); Object.keys(noShorts.extras).forEach(k => { if (k.startsWith('shorts|')) noShorts.extras[k] = 0; });
+    for (const [label, url, api] of [
+      ['plain /walkabout', '/walkabout.html', answer(LIVE)],
+      ['an unknown id', '/walkabout.html?buy=rod-fly', answer(LIVE)],
+      ['a sold-out rod', '/walkabout.html?buy=rod-spin', answer(soldSpin)],
+      ['the Pair with spin sold out', '/walkabout.html?buy=pair', answer(soldSpin)],
+      ['the Kit with no shorts left', '/walkabout.html?buy=kit', answer(noShorts)],
+      ['the checkout not answering', '/walkabout.html?buy=pair', fail()],
+    ]) {
+      const { ctx, page } = await newPage(browser, {}, api);
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + url, { waitUntil: 'load' });
+      await page.waitForTimeout(2500);
+      const y = await page.evaluate(() => window.scrollY);
+      ok(y === 0 && /Nothing in your order yet/.test(await cartText(page)), `11. ${label}: the normal page, nothing added, no jump`, 'scrollY ' + y);
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html#offer', { waitUntil: 'load' });
+      await settle(page);
+      ok(await inView(page, '#offer') && /Nothing in your order yet/.test(await cartText(page)), '11. /walkabout#offer still goes to the offer, nothing added');
+      await ctx.close();
+    }
+    // Pixel
+    {
+      const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      const vc = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'ViewContent');
+      ok(vc.length === 1 && same(vc[0][2], { content_name: 'Walkabout', content_ids: ['rod-spin', 'rod-baitcast', 'pair', 'kit'], content_type: 'product', currency: 'AUD', value: 350 }), '11. Pixel: plain page sends one ViewContent with all four ids, value $350 (lowest price), AUD', JSON.stringify(vc));
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html?buy=pair', { waitUntil: 'load' });
+      await settle(page);
+      const vc = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'ViewContent');
+      ok(vc.length === 1 && same(vc[0][2].content_ids, ['pair']) && vc[0][2].value === 650 && vc[0][2].content_type === 'product', '11. Pixel: ?buy=pair sends ViewContent for the Pair at $650', JSON.stringify(vc));
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, {}, fail());
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await page.waitForTimeout(2500);
+      const vc = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'ViewContent');
+      ok(vc.length === 1 && vc[0][2].content_ids.length === 4, '11. Pixel: with the checkout not answering, ViewContent still goes once', JSON.stringify(vc));
+      await ctx.close();
+    }
+    for (const broken of [false, true]) {
+      let posted = 0;
+      const api = (route) => { if (route.request().method() === 'POST') { posted++; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'test stop' }) }); } return answer(LIVE)(route); };
+      const { ctx, page } = await newPage(browser, {}, api);
+      if (broken) await page.addInitScript(() => { window.fbq = function(){ throw new Error('pixel broken'); }; });
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html?buy=pair', { waitUntil: 'load' });
+      await settle(page);
+      await page.evaluate(() => { document.querySelector('[data-add="kit"]').click(); document.querySelector('[data-add="rod-spin"]').click(); document.querySelector('[data-addx="shorts"]').click(); });
+      await page.waitForTimeout(300);
+      const total = await page.locator('#cart-total').innerText();
+      await page.locator('#cart-go').click();
+      await page.waitForTimeout(800);
+      if (!broken) {
+        const ic = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'InitiateCheckout');
+        const d = ic[0] && ic[0][2];
+        ok(ic.length === 1 && same(d.content_ids, ['pair', 'kit', 'rod-spin']) && same(d.contents, [{id: 'pair', quantity: 1}, {id: 'kit', quantity: 1}, {id: 'rod-spin', quantity: 1}]) && d.content_type === 'product' && d.currency === 'AUD' && d.value === parseFloat(total.replace(/[^0-9.]/g, '')) && d.num_items === 3,
+          '11. Pixel: InitiateCheckout names the Pair, Kit and Spin (not the shorts), with the order total ' + total, JSON.stringify(ic));
+      }
+      ok(posted === 1, `11. Checkout still opens when the pixel ${broken ? 'throws an error' : 'works'}`, 'POSTs: ' + posted);
+      await ctx.close();
+    }
+    // Product block
+    const ld = async (page) => page.evaluate(() => JSON.parse(document.getElementById('walkabout-products').textContent)['@graph'].map(p => [p.sku, p.offers.price, p.offers.availability.replace('https://schema.org/', '')].join(' ')));
+    {
+      const { ctx, page } = await newPage(browser, { javaScriptEnabled: false }, fail());
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      const got = await ld(page);
+      ok(same(got, ['rod-spin 350.00 InStock', 'rod-baitcast 350.00 InStock', 'pair 650.00 InStock', 'kit 750.00 InStock']), '11. Product block is in the page as built (no script)', JSON.stringify(got));
+      await ctx.close();
+    }
+    {
+      const soldBait = JSON.parse(JSON.stringify(LIVE)); soldBait.left.baitcast = 0;
+      const { ctx, page } = await newPage(browser, {}, answer(soldBait));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      const got = await ld(page);
+      ok(same(got, ['rod-spin 350.00 InStock', 'rod-baitcast 350.00 OutOfStock', 'pair 650.00 OutOfStock', 'kit 750.00 OutOfStock']), '11. Product block follows the checkout: baitcast sold out takes Baitcast, Pair and Kit out of stock', JSON.stringify(got));
+      await ctx.close();
+    }
+    // Shipping & returns page
+    for (const [name, opts] of WIDTHS) {
+      const { ctx, page } = await newPage(browser, opts, fail());
+      await page.goto(BASE + '/shipping-returns.html', { waitUntil: 'load' });
+      await walk(page);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      ok(wide <= 0, `11. ${name}: shipping & returns page fits the screen`, 'overflow ' + wide + 'px');
+      await page.screenshot({ path: path.join(OUT, 'shipping-returns-' + name + '.jpg'), type: 'jpeg', quality: 86, fullPage: true });
+      await ctx.close();
+    }
   }
 
   await browser.close();
