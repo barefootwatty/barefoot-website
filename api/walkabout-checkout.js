@@ -530,6 +530,10 @@ export default async function handler(req, res) {
       barra_brain_waitlist: body.waitlist ? "yes" : "no",
     },
     payment_intent_data: { description: "Barefoot Walkabout order" },
+    // Discount codes (GW, 8 Dec 2026): the Stripe page shows an "Add promotion code" box.
+    // The codes are made in the Stripe dashboard, never in this repo (see "Walkabout discount
+    // codes" in pipeline/README.md). A code comes off the goods, never the postage. Deposits never take a code.
+    allow_promotion_codes: true,
   };
   const note = rodCount > 0 ? checkoutNote(shop) : "";
   if (note) params.custom_text = { submit: { message: note } };

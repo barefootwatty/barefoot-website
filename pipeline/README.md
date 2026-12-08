@@ -202,3 +202,16 @@ reads the JSON live, so it follows the site.
   guide moves to a new season.
 - Look at the price tables at phone width before a change goes live, and
   print the auto-reply (above) to see the email.
+
+# Walkabout discount codes
+
+- The Walkabout checkout (`api/walkabout-checkout.js`) sets `allow_promotion_codes`, so the
+  Stripe page shows an "Add promotion code" box. Deposits for the next batch never take a code.
+- Codes are made in the Stripe dashboard (Product catalogue > Coupons), never in this repo.
+  Who gets a code, how much it is worth and the credit rules are kept privately, not here.
+- Stripe takes a code off the goods only. Postage is never discounted.
+- Stripe enforces each code's end date, its use limit and "first order only".
+  It allows one code per order.
+- Which code an order used is on the Stripe checkout session
+  (`total_details.breakdown.discounts`, expand it). Stock and the Founding count do not change:
+  they read `metadata.items`, which a code never touches.
