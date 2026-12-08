@@ -1,8 +1,10 @@
 // Meta catalogue feed for the Walkabout — runs on Vercel, on Watty's own domain.
 //
 // WHAT IT DOES: Meta (Facebook and Instagram shop, product tags) reads this address on a timer and gets
-// one CSV row each for rod-spin, rod-baitcast, pair and kit. Every row links to /walkabout?buy=<id>,
-// which opens the Walkabout page with that option picked, so the checkout stays on our own website.
+// one CSV row each for rod-spin, rod-baitcast, pair, pair-spin (2 Spins), pair-baitcast (2 Baitcasts) and kit,
+// and one row per size of each shirt and the shorts (shirt-collared-l, shorts-kids10: grouped by garment with
+// item_group_id, with size, age_group and gender). Every row links to /walkabout?buy=<id> (clothing adds &size=),
+// which opens the Walkabout page with it in the order box, so the checkout stays on our own website.
 //
 // WHERE THE NUMBERS COME FROM: nowhere new. This asks the Walkabout checkout (/api/walkabout-checkout)
 // the same question the Walkabout page asks it, so price and stock follow exactly the same rules the
@@ -14,6 +16,8 @@
 //   availability  "in stock" only when the checkout could sell one right now:
 //                   rod-spin / rod-baitcast  at least 1 of that rod left
 //                   pair                     at least 1 spin and 1 baitcast left
+//                   pair-spin / pair-baitcast at least 2 of that rod left
+//                   a shirt or shorts size   the checkout can sell at least 1 of it (never while it is "checking")
 //                   kit                      a kit left under the limit, 1 of each rod, and at least one shirt
 //                                            size and one shorts size the checkout can sell. While the checkout
 //                                            is "checking" shirt and shorts stock, kits are out of stock.
@@ -29,7 +33,7 @@
 // where the checkout got its shirt and shorts stock ("stock": "sheet" is healthy), and the rows in plain JSON.
 
 const SITE = "https://barefootfishingsafaris.com.au"; // the domain verified with Meta: every link and photo uses it
-const ORDER = ["rod-spin", "rod-baitcast", "pair", "kit"];
+const ORDER = ["rod-spin", "rod-baitcast", "pair", "pair-spin", "pair-baitcast", "kit"];
 const TRUST_MS = 30 * 60 * 1000;
 const WAIT_MS = 8000;
 let lastGood = null; // { at, shop, live }: the last time the checkout answered properly
@@ -44,9 +48,9 @@ async function getJson(url, cookie) {
 function canSell(shop, live, id) {
   if (!live || live.open !== true) return false;
   const left = live.left || {};
-  if (id === "rod-spin") return left.spin >= 1;
-  if (id === "rod-baitcast") return left.baitcast >= 1;
-  if (id === "pair") return left.spin >= 1 && left.baitcast >= 1;
+  const rod = shop.rods[id];
+  if (rod) return Object.entries(rod.rods).every(([kind, each]) => (left[kind] || 0) >= each);
+  if (id.includes("|")) return live.clothing === "ok" && ((live.extras || {})[id] || 0) >= 1;
   if (id === "kit") {
     if (live.clothing !== "ok" || !(live.kitsLeft >= 1) || !(left.spin >= 1) || !(left.baitcast >= 1)) return false;
     const x = live.extras || {};
@@ -63,9 +67,11 @@ function priceOf(shop, live, id) {
   return founding ? item.founding : item.full;
 }
 
+const sizeId = (sku, size) => `${sku}-${String(size).toLowerCase().replace(/\s+/g, "")}`;
+
 function rows(shop, live) {
   const cat = shop.catalog || {};
-  return ORDER.map((id) => {
+  const rodRows = ORDER.map((id) => {
     const p = (cat.products || {})[id] || {};
     const item = id === "kit" ? shop.kit : shop.rods[id];
     return {
@@ -81,9 +87,35 @@ function rows(shop, live) {
       google_product_category: cat.category || "Sporting Goods > Outdoor Recreation > Fishing > Fishing Rods",
     };
   });
+  // Shirts and shorts: one row per size, priced and stocked exactly as the order box sells them on their own.
+  const cl = cat.clothing || { garments: {} };
+  const clothRows = [];
+  for (const [sku, g] of Object.entries(cl.garments || {})) {
+    const x = shop.extras[sku];
+    if (!x) continue;
+    for (const size of Object.keys(x.sizes)) {
+      clothRows.push({
+        id: sizeId(sku, size),
+        title: `${x.name}, ${size}`,
+        description: (g.description || []).join(" "),
+        availability: canSell(shop, live, `${sku}|${size}`) ? "in stock" : "out of stock",
+        condition: "new",
+        price: (x.price / 100).toFixed(2) + " AUD",
+        link: `${SITE}/walkabout?buy=${sku}&size=${encodeURIComponent(size)}`,
+        image_link: `${SITE}/${String(g.image || "").replace(/^\/+/, "")}`,
+        brand: cat.brand || "Barefoot Fishing Safaris",
+        google_product_category: cl.category || "Apparel & Accessories > Clothing",
+        item_group_id: sku,
+        size,
+        age_group: /^kids/i.test(size) ? "kids" : "adult",
+        gender: cl.gender || "unisex",
+      });
+    }
+  }
+  return rodRows.concat(clothRows);
 }
 
-const COLS = ["id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand", "google_product_category"];
+const COLS = ["id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand", "google_product_category", "item_group_id", "size", "age_group", "gender"];
 const cell = (v) => {
   const s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
   return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

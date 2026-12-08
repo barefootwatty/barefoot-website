@@ -927,6 +927,19 @@ section.navy .card .small{color:var(--slate);font-size:.85rem}
 .shopcart .qty{display:inline-flex;align-items:center;gap:.5rem}
 .shopcart .qty button{width:44px;height:44px;border-radius:50%;border:1px solid var(--slate);background:#fff;
   font-size:1.2rem;font-weight:700;color:var(--navy);cursor:pointer}
+/* The + in the order box is filled so it reads as "add another" at a glance (buyers missed the outline one). */
+.shopcart .qty button[data-inc]{background:var(--navy);border-color:var(--navy);color:#fff;transition:background .7s,border-color .7s}
+.shopcart .qty button[data-inc]:hover{background:var(--copper);border-color:var(--copper)}
+/* Pair card choice: 1 Spin + 1 Baitcast, 2 Spins, 2 Baitcasts. Pill buttons; the picked one is filled navy,
+   one that has sold out is faded and can't be picked. Real radio buttons underneath, so keyboards and screen readers work. */
+.pairpick{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.1rem}
+.pairpick label{position:relative;cursor:pointer}
+.pairpick input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.pairpick span{display:inline-flex;align-items:center;min-height:44px;padding:.45em 1.05em;border:1.5px solid var(--navy);border-radius:999px;
+  background:#fff;color:var(--navy);font-family:'Montserrat';font-weight:600;font-size:.8rem;letter-spacing:.02em;transition:background .7s,color .7s}
+.pairpick input:checked+span{background:var(--navy);color:#fff}
+.pairpick input:focus-visible+span{outline:3px solid var(--copper);outline-offset:2px}
+.pairpick input:disabled+span{opacity:.45;cursor:not-allowed}
 .shopcart .cartcheck{display:flex;gap:.6rem;align-items:flex-start;margin:1rem 0;color:var(--charcoal);font-size:.95rem}
 .shopcart .cartcheck input{width:22px;height:22px;flex:0 0 auto;margin-top:.15rem}
 /* Short note under a cart tick box saying what it signs you up for; lines up with the tick box's words */

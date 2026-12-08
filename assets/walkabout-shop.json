@@ -18,10 +18,13 @@
     ],
     "after": "Posted from Darwin. Every rod comes with a spare tip." },
   "waitlist": { "_readme": "Deposit waitlist for the next batch. It only ever shows for a rod that has sold out, and only while enabled is true. prices are the next-batch prices a deposit locks in (AUD cents, GST included). deposit_pct is the share of that price paid up front. The same prices are written in words on the waitlist card on both Walkabout pages: change them there too.", "enabled": false, "deposit_pct": 30, "prices": { "rod-spin": 32500, "rod-baitcast": 32500, "pair": 60000 } },
+  "_two_of_the_same_readme": "Two of the same (GW, 8 Dec 2026): any two Walkabouts are the Pair price, Founding or full. They are picked on the Pair card (choice_of: pair), so they have no card of their own and never show on the deposit waitlist. 'label' is the words on the Pair card's choice.",
   "rods": {
     "rod-spin": { "name": "Walkabout Spin (Single, with a spare tip)", "short": "Spin", "founding": 29500, "full": 35000, "stock": 99, "rods": { "spin": 1 } },
     "rod-baitcast": { "name": "Walkabout Baitcast (Single, with a spare tip)", "short": "Baitcast", "founding": 29500, "full": 35000, "stock": 99, "rods": { "baitcast": 1 } },
-    "pair": { "name": "Walkabout Pair (1 spin, 1 baitcast, each with a spare tip)", "short": "The Pair", "founding": 55000, "full": 65000, "rods": { "spin": 1, "baitcast": 1 } }
+    "pair": { "name": "Walkabout Pair (1 spin, 1 baitcast, each with a spare tip)", "short": "The Pair", "founding": 55000, "full": 65000, "rods": { "spin": 1, "baitcast": 1 } },
+    "pair-spin": { "name": "Walkabout Pair: 2 Spins (each with a spare tip)", "short": "The Pair", "label": "2 Spins", "choice_of": "pair", "founding": 55000, "full": 65000, "rods": { "spin": 2 } },
+    "pair-baitcast": { "name": "Walkabout Pair: 2 Baitcasts (each with a spare tip)", "short": "The Pair", "label": "2 Baitcasts", "choice_of": "pair", "founding": 55000, "full": 65000, "rods": { "baitcast": 2 } }
   },
   "kit": { "name": "Walkabout Expedition Kit (the Pair with spare tips, a Guide Series shirt and footy shorts)", "short": "Expedition Kit", "founding": 65000, "full": 75000, "limit": 30, "shirts": ["shirt-collared", "shirt-hooded"], "shorts": "shorts", "rods": { "spin": 1, "baitcast": 1 } },
   "stock_sheet": { "_readme": "Where shirt and shorts stock comes from: the Barefoot Merch Manifest Google Sheet. Under 'extras', each size names its line (the SKU) on the Stock tab, and the site sells that line's Available number. A paid website order also comes off straight away, and keeps coming off until its order ref (order_ref_prefix plus the last 6 characters of its Stripe id) is on the Orders tab with a Status on every one of its lines; from then on the Sheet's own numbers cover it. 'stock' is the block of the Stock tab that is read (the SKU and Available columns are found by their headings). 'order_refs' and 'order_status' are the Order ref and Status columns of the Orders tab. If a tab is renamed, or one of those headings is renamed or its column moved, the site stops selling shirts, shorts and Expedition Kits until these lines are corrected. Rods keep selling.",
@@ -37,13 +40,143 @@
     "PG": { "label": "Papua New Guinea", "rod": 7500 },
     "ROW": { "label": "Somewhere else", "rod": 8000 }
   },
-  "catalog": { "_readme": "The Meta (Facebook and Instagram) shop. /api/meta-catalog turns this block into the product list Meta reads, and pipeline/tools/walkabout_meta.py writes the same products into the Product block on walkabout.html. One entry per product, keyed by the id used in /walkabout?buy=<id>. Title and price come from the rods and kit above, so they never need typing here. 'description' is a list of sentences that must each be on the Walkabout page word for word (the check in walkabout_meta.py fails if one is not). 'image' is a photo in assets/img.",
+  "catalog": {
+    "_readme": "The Meta (Facebook and Instagram) shop. /api/meta-catalog turns this block into the product list Meta reads, and pipeline/tools/walkabout_meta.py writes the same products into the Product block on walkabout.html. One entry per product, keyed by the id used in /walkabout?buy=<id>. Title and price come from the rods and kit above, so they never need typing here. 'description' is a list of sentences that must each be on the Walkabout page word for word (the check in walkabout_meta.py fails if one is not). 'image' is a photo in assets/img.",
     "brand": "Barefoot Fishing Safaris",
     "category": "Sporting Goods > Outdoor Recreation > Fishing > Fishing Rods",
     "products": {
-      "rod-spin": { "image": "assets/img/walkabout-tips-spin-1600.jpg", "description": ["A spare tip with every rod.", "7’2\", 10 to 17 lb, extra fast.", "Casts 1/4 to 5/8 oz lures.", "4 pieces. Spin and baitcast on the same blank.", "Weighs about 125 g.", "Packed length: 65 cm.", "Toray T1100 carbon blank, chosen for strength.", "Genuine Fuji guides, not micro guides, so they take heavy leaders.", "Fuji downlocking reel seat and a split cork grip.", "Every section can be replaced, so you buy it once and you’ve got it for life.", "2027 Darwin Barra Bite-Time Calendar."] },
-      "rod-baitcast": { "image": "assets/img/walkabout-tips-baitcast-1600.jpg", "description": ["A spare tip with every rod.", "7’2\", 10 to 17 lb, extra fast.", "Casts 1/4 to 5/8 oz lures.", "4 pieces. Spin and baitcast on the same blank.", "Weighs about 125 g.", "Packed length: 65 cm.", "Toray T1100 carbon blank, chosen for strength.", "Genuine Fuji guides, not micro guides, so they take heavy leaders.", "Fuji downlocking reel seat and a split cork grip.", "Every section can be replaced, so you buy it once and you’ve got it for life.", "2027 Darwin Barra Bite-Time Calendar."] },
-      "pair": { "image": "assets/img/walkabout-packed-1600.jpg", "description": ["1 spin and 1 baitcast.", "Each rod comes with a spare tip: 4 tips between 2 rods.", "The tips swap between the spin and the baitcast.", "Barefoot baitcaster reel cover.", "7’2\", 10 to 17 lb, extra fast.", "Casts 1/4 to 5/8 oz lures.", "4 pieces. Spin and baitcast on the same blank.", "Weighs about 125 g.", "Packed length: 65 cm.", "Toray T1100 carbon blank, chosen for strength.", "Genuine Fuji guides, not micro guides, so they take heavy leaders.", "Fuji downlocking reel seat and a split cork grip.", "Every section can be replaced, so you buy it once and you’ve got it for life.", "2027 Darwin Barra Bite-Time Calendar."] },
-      "kit": { "image": "assets/img/walkabout-merch-expedition-kit-1600.jpg", "description": ["The Pair: 1 spin, 1 baitcast, each with a spare tip.", "Guide Series shirt, collared or hooded.", "Barefoot footy shorts.", "Barefoot baitcaster reel cover.", "The tips swap between the spin and the baitcast.", "7’2\", 10 to 17 lb, extra fast.", "Casts 1/4 to 5/8 oz lures.", "4 pieces. Spin and baitcast on the same blank.", "Weighs about 125 g.", "Packed length: 65 cm.", "Toray T1100 carbon blank, chosen for strength.", "Genuine Fuji guides, not micro guides, so they take heavy leaders.", "Fuji downlocking reel seat and a split cork grip.", "Every section can be replaced, so you buy it once and you’ve got it for life.", "2027 Darwin Barra Bite-Time Calendar."] }
-    } }
+      "rod-spin": {
+        "image": "assets/img/walkabout-tips-spin-1600.jpg",
+        "description": [
+          "A spare tip with every rod.",
+          "7’2\", 10 to 17 lb, extra fast.",
+          "Casts 1/4 to 5/8 oz lures.",
+          "4 pieces. Spin and baitcast on the same blank.",
+          "Weighs about 125 g.",
+          "Packed length: 65 cm.",
+          "Toray T1100 carbon blank, chosen for strength.",
+          "Genuine Fuji guides, not micro guides, so they take heavy leaders.",
+          "Fuji downlocking reel seat and a split cork grip.",
+          "Every section can be replaced, so you buy it once and you’ve got it for life.",
+          "2027 Darwin Barra Bite-Time Calendar."
+        ]
+      },
+      "rod-baitcast": {
+        "image": "assets/img/walkabout-tips-baitcast-1600.jpg",
+        "description": [
+          "A spare tip with every rod.",
+          "7’2\", 10 to 17 lb, extra fast.",
+          "Casts 1/4 to 5/8 oz lures.",
+          "4 pieces. Spin and baitcast on the same blank.",
+          "Weighs about 125 g.",
+          "Packed length: 65 cm.",
+          "Toray T1100 carbon blank, chosen for strength.",
+          "Genuine Fuji guides, not micro guides, so they take heavy leaders.",
+          "Fuji downlocking reel seat and a split cork grip.",
+          "Every section can be replaced, so you buy it once and you’ve got it for life.",
+          "2027 Darwin Barra Bite-Time Calendar."
+        ]
+      },
+      "pair": {
+        "image": "assets/img/walkabout-packed-1600.jpg",
+        "description": [
+          "1 spin and 1 baitcast.",
+          "Each rod comes with a spare tip: 4 tips between 2 rods.",
+          "The tips swap between the spin and the baitcast.",
+          "Barefoot baitcaster reel cover.",
+          "7’2\", 10 to 17 lb, extra fast.",
+          "Casts 1/4 to 5/8 oz lures.",
+          "4 pieces. Spin and baitcast on the same blank.",
+          "Weighs about 125 g.",
+          "Packed length: 65 cm.",
+          "Toray T1100 carbon blank, chosen for strength.",
+          "Genuine Fuji guides, not micro guides, so they take heavy leaders.",
+          "Fuji downlocking reel seat and a split cork grip.",
+          "Every section can be replaced, so you buy it once and you’ve got it for life.",
+          "2027 Darwin Barra Bite-Time Calendar."
+        ]
+      },
+      "pair-spin": {
+        "image": "assets/img/walkabout-tips-spin-1600.jpg",
+        "description": [
+          "Each rod comes with a spare tip: 4 tips between 2 rods.",
+          "The tips swap between the spin and the baitcast.",
+          "Barefoot baitcaster reel cover.",
+          "7’2\", 10 to 17 lb, extra fast.",
+          "Casts 1/4 to 5/8 oz lures.",
+          "4 pieces. Spin and baitcast on the same blank.",
+          "Weighs about 125 g.",
+          "Packed length: 65 cm.",
+          "Toray T1100 carbon blank, chosen for strength.",
+          "Genuine Fuji guides, not micro guides, so they take heavy leaders.",
+          "Fuji downlocking reel seat and a split cork grip.",
+          "Every section can be replaced, so you buy it once and you’ve got it for life.",
+          "2027 Darwin Barra Bite-Time Calendar."
+        ]
+      },
+      "pair-baitcast": {
+        "image": "assets/img/walkabout-tips-baitcast-1600.jpg",
+        "description": [
+          "Each rod comes with a spare tip: 4 tips between 2 rods.",
+          "The tips swap between the spin and the baitcast.",
+          "Barefoot baitcaster reel cover.",
+          "7’2\", 10 to 17 lb, extra fast.",
+          "Casts 1/4 to 5/8 oz lures.",
+          "4 pieces. Spin and baitcast on the same blank.",
+          "Weighs about 125 g.",
+          "Packed length: 65 cm.",
+          "Toray T1100 carbon blank, chosen for strength.",
+          "Genuine Fuji guides, not micro guides, so they take heavy leaders.",
+          "Fuji downlocking reel seat and a split cork grip.",
+          "Every section can be replaced, so you buy it once and you’ve got it for life.",
+          "2027 Darwin Barra Bite-Time Calendar."
+        ]
+      },
+      "kit": {
+        "image": "assets/img/walkabout-merch-expedition-kit-1600.jpg",
+        "description": [
+          "The Pair: 1 spin, 1 baitcast, each with a spare tip.",
+          "Guide Series shirt, collared or hooded.",
+          "Barefoot footy shorts.",
+          "Barefoot baitcaster reel cover.",
+          "The tips swap between the spin and the baitcast.",
+          "7’2\", 10 to 17 lb, extra fast.",
+          "Casts 1/4 to 5/8 oz lures.",
+          "4 pieces. Spin and baitcast on the same blank.",
+          "Weighs about 125 g.",
+          "Packed length: 65 cm.",
+          "Toray T1100 carbon blank, chosen for strength.",
+          "Genuine Fuji guides, not micro guides, so they take heavy leaders.",
+          "Fuji downlocking reel seat and a split cork grip.",
+          "Every section can be replaced, so you buy it once and you’ve got it for life.",
+          "2027 Darwin Barra Bite-Time Calendar."
+        ]
+      }
+    },
+    "clothing": {
+      "_readme": "One Meta row per size. The row id is the garment id, a dash, then the size in lower case with spaces taken out (shirt-collared-l, shorts-kids10); item_group_id is the garment id. Sizes starting 'Kids' are age_group kids, the rest adult.",
+      "category": "Apparel & Accessories > Clothing",
+      "gender": "unisex",
+      "garments": {
+        "shirt-collared": {
+          "image": "assets/img/walkabout-merch-collared-front-thumbs-1000.jpg",
+          "description": [
+            "Orange, sky and tan check."
+          ]
+        },
+        "shirt-hooded": {
+          "image": "assets/img/walkabout-merch-hooded-front-hood-up-564.jpg",
+          "description": [
+            "Navy, sky and gold check."
+          ]
+        },
+        "shorts": {
+          "image": "assets/img/walkabout-merch-collared-front-hands-on-hips-520.jpg",
+          "description": [
+                        "One leg check, one leg navy barra print."
+          ]
+        }
+      }
+    }
+  }
 }

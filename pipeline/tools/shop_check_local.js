@@ -540,9 +540,9 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
     const cartText = (page) => page.locator('#cart-lines').innerText();
     const inView = (page, sel) => page.evaluate((sl) => { const r = document.querySelector(sl).getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }, sel);
     const settle = async (page) => { await loaded(page); await page.waitForTimeout(1500); };
-    const NAMES = { 'rod-spin': 'Single, Spin, with a spare tip', 'rod-baitcast': 'Single, Baitcast, with a spare tip', pair: 'The Pair, each with a spare tip' };
+    const NAMES = { 'rod-spin': 'Single, Spin, with a spare tip', 'rod-baitcast': 'Single, Baitcast, with a spare tip', pair: 'The Pair, each with a spare tip', 'pair-spin': 'The Pair: 2 Spins, each with a spare tip', 'pair-baitcast': 'The Pair: 2 Baitcasts, each with a spare tip', 'shirt-hooded&size=Kids%2010': 'Guide Series hooded shirt, Kids 10' };
     for (const [name, opts] of WIDTHS) {
-      for (const id of ['rod-spin', 'rod-baitcast', 'pair']) {
+      for (const id of ['rod-spin', 'rod-baitcast', 'pair', 'pair-spin', 'pair-baitcast', 'shirt-hooded&size=Kids%2010']) {
         const { ctx, page } = await newPage(browser, opts, answer(LIVE));
         await page.clock.install({ time: new Date(AFTER) });
         await page.goto(BASE + '/walkabout.html?buy=' + id, { waitUntil: 'load' });
@@ -552,7 +552,8 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
         const seen = name.startsWith('phone') ? await inView(page, '#cart-lines') && await inView(page, '#cart-total') : await inView(page, '#cart-go');
         ok(c.includes(NAMES[id]) && (c.match(/\$/g) || []).length === 1 && !(await page.locator('#cart-go').isDisabled()) && seen,
           `11. ${name}: ?buy=${id} opens with it in the order box, the box in view and Go to checkout ready`, c);
-        if (id === 'pair') await shot(page, 'buy-pair-' + name);   // exactly where the link lands
+        if (id.startsWith('pair-')) ok(await page.locator(`input[name="pair-pick"][value="${id}"]`).isChecked(), `11. ${name}: ?buy=${id} also picks that choice on the Pair card`);
+        if (id === 'pair' || id === 'pair-spin') await shot(page, 'buy-' + id + '-' + name);   // exactly where the link lands
         await ctx.close();
       }
       {
@@ -574,6 +575,10 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       ['the Pair with spin sold out', '/walkabout.html?buy=pair', answer(soldSpin)],
       ['the Kit with no shorts left', '/walkabout.html?buy=kit', answer(noShorts)],
       ['the checkout not answering', '/walkabout.html?buy=pair', fail()],
+      ['a sold-out size (collared 2XL)', '/walkabout.html?buy=shirt-collared&size=2XL', answer(LIVE)],
+      ['a size that does not exist', '/walkabout.html?buy=shorts&size=XXXL', answer(LIVE)],
+      ['clothing with no size', '/walkabout.html?buy=shorts', answer(LIVE)],
+      ['2 Spins with 1 spin left', '/walkabout.html?buy=pair-spin', answer(Object.assign(JSON.parse(JSON.stringify(LIVE)), { left: { spin: 1, baitcast: 32 } }))],
     ]) {
       const { ctx, page } = await newPage(browser, {}, api);
       await page.clock.install({ time: new Date(AFTER) });
@@ -598,7 +603,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
       await settle(page);
       const vc = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'ViewContent');
-      ok(vc.length === 1 && same(vc[0][2], { content_name: 'Walkabout', content_ids: ['rod-spin', 'rod-baitcast', 'pair', 'kit'], content_type: 'product', currency: 'AUD', value: 350 }), '11. Pixel: plain page sends one ViewContent with all four ids, value $350 (lowest price), AUD', JSON.stringify(vc));
+      ok(vc.length === 1 && same(vc[0][2], { content_name: 'Walkabout', content_ids: ['rod-spin', 'rod-baitcast', 'pair', 'pair-spin', 'pair-baitcast', 'kit'], content_type: 'product', currency: 'AUD', value: 350 }), '11. Pixel: plain page sends one ViewContent with the six rod and kit ids, value $350 (lowest price), AUD', JSON.stringify(vc));
       await ctx.close();
     }
     {
@@ -615,7 +620,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
       await page.waitForTimeout(2500);
       const vc = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'ViewContent');
-      ok(vc.length === 1 && vc[0][2].content_ids.length === 4, '11. Pixel: with the checkout not answering, ViewContent still goes once', JSON.stringify(vc));
+      ok(vc.length === 1 && vc[0][2].content_ids.length === 6, '11. Pixel: with the checkout not answering, ViewContent still goes once', JSON.stringify(vc));
       await ctx.close();
     }
     for (const broken of [false, true]) {
@@ -634,8 +639,8 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       if (!broken) {
         const ic = (await events(page)).filter(e => e[0] === 'track' && e[1] === 'InitiateCheckout');
         const d = ic[0] && ic[0][2];
-        ok(ic.length === 1 && same(d.content_ids, ['pair', 'kit', 'rod-spin']) && same(d.contents, [{id: 'pair', quantity: 1}, {id: 'kit', quantity: 1}, {id: 'rod-spin', quantity: 1}]) && d.content_type === 'product' && d.currency === 'AUD' && d.value === parseFloat(total.replace(/[^0-9.]/g, '')) && d.num_items === 3,
-          '11. Pixel: InitiateCheckout names the Pair, Kit and Spin (not the shorts), with the order total ' + total, JSON.stringify(ic));
+        ok(ic.length === 1 && same(d.content_ids, ['pair', 'kit', 'rod-spin', 'shorts-m']) && same(d.contents, [{id: 'pair', quantity: 1}, {id: 'kit', quantity: 1}, {id: 'rod-spin', quantity: 1}, {id: 'shorts-m', quantity: 1}]) && d.content_type === 'product' && d.currency === 'AUD' && d.value === parseFloat(total.replace(/[^0-9.]/g, '')) && d.num_items === 4,
+          '11. Pixel: InitiateCheckout names the Pair, Kit, Spin and the shorts size, with the order total ' + total, JSON.stringify(ic));
       }
       ok(posted === 1, `11. Checkout still opens when the pixel ${broken ? 'throws an error' : 'works'}`, 'POSTs: ' + posted);
       await ctx.close();
@@ -646,7 +651,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       const { ctx, page } = await newPage(browser, { javaScriptEnabled: false }, fail());
       await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
       const got = await ld(page);
-      ok(same(got, ['rod-spin 350.00 InStock', 'rod-baitcast 350.00 InStock', 'pair 650.00 InStock', 'kit 750.00 InStock']), '11. Product block is in the page as built (no script)', JSON.stringify(got));
+      ok(same(got.slice(0, 7), ['rod-spin 350.00 InStock', 'rod-baitcast 350.00 InStock', 'pair 650.00 InStock', 'pair-spin 650.00 InStock', 'pair-baitcast 650.00 InStock', 'kit 750.00 InStock', 'shirt-collared-m 89.00 InStock']) && got.length === 24, '11. Product block is in the page as built (no script): 6 rod options and the Kit, 18 clothing sizes', JSON.stringify(got));
       await ctx.close();
     }
     {
@@ -656,7 +661,45 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
       await settle(page);
       const got = await ld(page);
-      ok(same(got, ['rod-spin 350.00 InStock', 'rod-baitcast 350.00 OutOfStock', 'pair 650.00 OutOfStock', 'kit 750.00 OutOfStock']), '11. Product block follows the checkout: baitcast sold out takes Baitcast, Pair and Kit out of stock', JSON.stringify(got));
+      ok(same(got.slice(0, 6), ['rod-spin 350.00 InStock', 'rod-baitcast 350.00 OutOfStock', 'pair 650.00 OutOfStock', 'pair-spin 650.00 InStock', 'pair-baitcast 650.00 OutOfStock', 'kit 750.00 OutOfStock']) && got.includes('shirt-collared-2xl 89.00 OutOfStock') && got.includes('shirt-collared-xl 89.00 InStock'), '11. Product block follows the checkout: baitcast sold out takes Baitcast, Pair, 2 Baitcasts and Kit out; sold-out sizes out', JSON.stringify(got));
+      await ctx.close();
+    }
+    // Pair card: two of the same
+    for (const [name, opts] of WIDTHS) {
+      const { ctx, page } = await newPage(browser, opts, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      ok(await page.locator('input[name="pair-pick"][value="pair"]').isChecked(), `11. ${name}: the Pair card starts on 1 Spin + 1 Baitcast`);
+      await page.locator('.pairpick label', { hasText: '2 Baitcasts' }).click();
+      await page.locator('[data-add="pair"]').click();
+      await page.waitForTimeout(400);
+      const c = await cartText(page);
+      ok(/The Pair: 2 Baitcasts, each with a spare tip/.test(c) && /\$650/.test(c) && /Total \$675/.test((await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ')), `11. ${name}: picking 2 Baitcasts and Get the Pair puts 2 Baitcasts at $650 in the order ($675 with postage)`, c);
+      await page.evaluate(() => document.querySelector('.hero-offer').scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400);
+      await page.locator('.hero-offer').screenshot({ path: path.join(OUT, 'pair-card-' + name + '.jpg'), type: 'jpeg', quality: 86 });
+      await page.evaluate(() => document.getElementById('shop-cart').scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400);
+      await page.locator('#shop-cart').screenshot({ path: path.join(OUT, 'order-box-plus-' + name + '.jpg'), type: 'jpeg', quality: 86 });
+      await ctx.close();
+    }
+    {
+      const low = JSON.parse(JSON.stringify(LIVE)); low.left = { spin: 1, baitcast: 32 };
+      const { ctx, page } = await newPage(browser, {}, answer(low));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      const st = await page.evaluate(() => [].map.call(document.querySelectorAll('input[name="pair-pick"]'), r => [r.value, r.disabled, r.parentNode.innerText.trim()]));
+      ok(same(st, [['pair', false, '1 Spin + 1 Baitcast'], ['pair-spin', true, '2 Spins (sold out)'], ['pair-baitcast', false, '2 Baitcasts']]), '11. With 1 spin left, 2 Spins shows (sold out) and cannot be picked', JSON.stringify(st));
+      await ctx.close();
+    }
+    {
+      const noSpin = JSON.parse(JSON.stringify(LIVE)); noSpin.left = { spin: 0, baitcast: 32 };
+      const { ctx, page } = await newPage(browser, {}, answer(noSpin));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      const picked = await page.evaluate(() => document.querySelector('input[name="pair-pick"]:checked').value);
+      ok(picked === 'pair-baitcast', '11. With no spins left, the Pair card moves to 2 Baitcasts by itself', picked);
       await ctx.close();
     }
     // Shipping & returns page

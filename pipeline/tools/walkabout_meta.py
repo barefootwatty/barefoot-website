@@ -22,9 +22,10 @@ import json
 import os
 import re
 import sys
+from urllib.parse import quote
 
 SITE = "https://barefootfishingsafaris.com.au"
-ORDER = ["rod-spin", "rod-baitcast", "pair", "kit"]
+ORDER = ["rod-spin", "rod-baitcast", "pair", "pair-spin", "pair-baitcast", "kit"]
 LD = re.compile(r"(<!-- PRODUCT:LD -->\n)(.*?)(<!-- /PRODUCT:LD -->)", re.S)
 WORDS = re.compile(r"<!-- WALKABOUT:WORDS -->(.*?)<!-- /WALKABOUT:WORDS -->", re.S)
 
@@ -58,6 +59,11 @@ def postage_lines(shop):
             f"Rest of the world: {money(p['ROW']['rod'])}. The buyer pays any import taxes."]
 
 
+def size_id(sku, size):
+    """The feed id of one shirt or shorts size: shirt-collared-l, shorts-kids10 (same rule as api/meta-catalog.js)."""
+    return sku + "-" + re.sub(r"\s+", "", size.lower())
+
+
 def block(shop):
     cat = shop["catalog"]
     graph = []
@@ -81,6 +87,28 @@ def block(shop):
                 "itemCondition": "https://schema.org/NewCondition",
             },
         })
+    for sku, g in shop["catalog"].get("clothing", {}).get("garments", {}).items():
+        x = shop["extras"][sku]
+        for size in x["sizes"]:
+            graph.append({
+                "@type": "Product",
+                "@id": f"{SITE}/walkabout#{size_id(sku, size)}",
+                "sku": size_id(sku, size),
+                "name": f"{x['name']}, {size}",
+                "description": " ".join(g["description"]),
+                "image": f"{SITE}/{g['image']}",
+                "brand": {"@type": "Brand", "name": cat["brand"]},
+                "size": size,
+                "inProductGroupWithID": sku,
+                "offers": {
+                    "@type": "Offer",
+                    "url": f"{SITE}/walkabout?buy={sku}&size={quote(size)}",
+                    "price": f"{x['price'] / 100:.2f}",
+                    "priceCurrency": "AUD",
+                    "availability": "https://schema.org/InStock",
+                    "itemCondition": "https://schema.org/NewCondition",
+                },
+            })
     body = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
     return '<script type="application/ld+json" id="walkabout-products">\n' + body + "\n</script>\n"
 
@@ -107,6 +135,18 @@ def out_of_step(root):
                 problems.append(f"catalog {pid}: not on the Walkabout page: {sentence}")
         if not os.path.isfile(os.path.join(root, p["image"])):
             problems.append(f"catalog {pid}: photo missing: {p['image']}")
+
+    for sku, g in shop["catalog"].get("clothing", {}).get("garments", {}).items():
+        if sku not in shop["extras"]:
+            problems.append(f"catalog clothing: {sku} is not one of the extras")
+        for sentence in g["description"]:
+            if flat(sentence) not in page_text:
+                problems.append(f"catalog {sku}: not on the Walkabout page: {sentence}")
+        if not os.path.isfile(os.path.join(root, g["image"])):
+            problems.append(f"catalog {sku}: photo missing: {g['image']}")
+    for pid, rod in shop["rods"].items():
+        if rod.get("choice_of") and f'name="pair-pick" value="{pid}"' not in page:
+            problems.append(f"walkabout.html: the Pair card has no choice for {pid}")
 
     for line in postage_lines(shop):
         if line not in page_text:

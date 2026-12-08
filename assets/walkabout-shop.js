@@ -152,7 +152,11 @@
       var k = sku.split('|');
       return {name: 'Expedition Kit: ' + (k[1] === 'shirt-hooded' ? 'hooded' : 'collared') + ' shirt ' + k[2] + ', shorts ' + k[3], price: kitPrice(), rod: true};
     }
-    if (shop.rods[sku]) return {name: shop.rods[sku].short === 'The Pair' ? 'The Pair, each with a spare tip' : 'Single, ' + shop.rods[sku].short + ', with a spare tip', price: rodPrice(sku), rod: true};
+    if (shop.rods[sku]) {
+      var r = shop.rods[sku];
+      // Two of the same: "The Pair: 2 Spins, each with a spare tip".
+      return {name: r.choice_of ? 'The Pair: ' + r.label + ', each with a spare tip' : r.short === 'The Pair' ? 'The Pair, each with a spare tip' : 'Single, ' + r.short + ', with a spare tip', price: rodPrice(sku), rod: true};
+    }
     var p = sku.split('|'), x = shop.extras[p[0]];
     return {name: x.name + ', ' + p[1], price: x.price, rod: false};
   }
@@ -162,20 +166,34 @@
       var k = sku.split('|');
       return Math.min(live.kitsLeft, live.left.spin, live.left.baitcast, live.extras[k[1] + '|' + k[2]] || 0, live.extras[shop.kit.shorts + '|' + k[3]] || 0);
     }
-    if (sku === 'pair') return Math.min(live.left.spin, live.left.baitcast);
-    if (sku === 'rod-spin') return live.left.spin;
-    if (sku === 'rod-baitcast') return live.left.baitcast;
+    // A rod option: how many of it the rods left can make (2 Spins takes two spin rods each time).
+    if (shop.rods[sku]) return Math.min.apply(null, Object.keys(shop.rods[sku].rods).map(function(kind){ return Math.floor((live.left[kind] || 0) / shop.rods[sku].rods[kind]); }));
     return live.extras[sku] == null ? 0 : live.extras[sku];
   }
 
   // ---------- Meta shop: product links, pixel product ids, the Product block ----------
-  // The four products Meta knows about (assets/walkabout-shop.json "catalog", /api/meta-catalog). Shirts and shorts
-  // on their own are not catalogue products, so they never go to Meta as ids.
-  var PRODUCTS = ['rod-spin', 'rod-baitcast', 'pair', 'kit'];
-  // /walkabout?buy=<id> is the link on each product in the Meta shop. Read once; anything else in the address is ignored.
-  var BUY_ID = (function(){ try { var b = new URLSearchParams(location.search).get('buy'); return PRODUCTS.indexOf(b) > -1 ? b : ''; } catch (e) { return ''; } })();
+  // Every product Meta knows about has a feed id (/api/meta-catalog). A rod option or the Kit is its own id
+  // (rod-spin, pair-spin, kit); a shirt or shorts size is the garment, a dash, and the size in lower case with
+  // spaces taken out (shirt-collared-l, shorts-kids10). The Kit in any sizes is 'kit'.
+  var ROD_IDS = ['rod-spin', 'rod-baitcast', 'pair', 'pair-spin', 'pair-baitcast', 'kit'];
+  function sizeId(sku, size){ return sku + '-' + String(size).toLowerCase().replace(/\s+/g, ''); }
+  function feedId(key){
+    if (key.indexOf('kit|') === 0) return 'kit';
+    if (shop.rods[key]) return key;
+    var p = key.split('|');
+    return shop.extras[p[0]] ? sizeId(p[0], p[1]) : '';
+  }
+  // /walkabout?buy=<id> is the link on each product in the Meta shop; clothing adds &size=<size>. Read once.
+  var BUY = (function(){ try { var q = new URLSearchParams(location.search); return {id: q.get('buy') || '', size: q.get('size') || ''}; } catch (e) { return {id: '', size: ''}; } })();
   var buyDone = false;
-  function productPrice(id){ return id === 'kit' ? kitPrice() : rodPrice(id); }
+  // The order-box key a ?buy= link asks for, or '' if it names nothing the shop sells.
+  function buyKey(){
+    if (!shop || !BUY.id) return '';
+    if (BUY.id === 'kit' || (shop.rods[BUY.id] && ROD_IDS.indexOf(BUY.id) > -1)) return BUY.id;
+    var x = shop.extras[BUY.id];
+    return x && Object.prototype.hasOwnProperty.call(x.sizes, BUY.size) ? BUY.id + '|' + BUY.size : '';
+  }
+  function keyPrice(key){ return key === 'kit' ? kitPrice() : shop.rods[key] ? rodPrice(key) : shop.extras[key.split('|')[0]].price; }
   // An Expedition Kit can be ordered right now: kits left, both rods left, and at least one shirt size and one
   // shorts size in stock. The same rule as the Meta feed (api/meta-catalog.js).
   function kitOnSale(){
@@ -183,16 +201,23 @@
     var any = function(sku){ return Object.keys(shop.extras[sku].sizes).some(function(size){ return leftOf(sku + '|' + size) >= 1; }); };
     return shop.kit.shirts.some(any) && any(shop.kit.shorts);
   }
-  function onSale(id){ return id === 'kit' ? kitOnSale() : live.open === true && leftOf(id) >= 1; }
-  // Opens the page with the product from ?buy= picked, once the checkout has said it can be sold. A rod or the
-  // Pair goes straight into the order box, with the box in view and ready to pay. The Kit needs a shirt and
-  // sizes picked, so the page goes to the Kit's pickers. A sold-out or unknown id leaves the page as it is.
+  function onSale(key){
+    if (key === 'kit') return kitOnSale();
+    if (!live.open) return false;
+    if (!shop.rods[key] && checking()) return false;
+    return leftOf(key) >= 1;
+  }
+  // Opens the page with the product from ?buy= in the order box, the box in view and ready to pay, once the checkout
+  // has said it can be sold. The Kit needs a shirt and sizes picked, so the page goes to the Kit's pickers. A
+  // sold-out or unknown id leaves the page exactly as it is.
   function buyLink(){
-    if (buyDone || !BUY_ID || !live.open) return;
+    if (buyDone || !live.open) return;
     buyDone = true;
-    if (!onSale(BUY_ID)) return;
-    if (BUY_ID === 'kit') { var k = document.querySelector('.kitpick'); if (k) k.scrollIntoView({block: 'center'}); return; }
-    if (!cart[BUY_ID]) { cart[BUY_ID] = 1; render(); }
+    var key = buyKey();
+    if (!key || !onSale(key)) return;
+    if (key === 'kit') { var k = document.querySelector('.kitpick'); if (k) k.scrollIntoView({block: 'center'}); return; }
+    if (shop.rods[key] && (key === 'pair' || shop.rods[key].choice_of === 'pair')) pickPair(key);
+    if (!cart[key]) { cart[key] = 1; render(); }
     // The whole box in view where it fits (computers). On a phone the box is taller than the screen, so its top
     // goes just under the header: what is in the order, the postage and the total show, with the button a short scroll below.
     var box = $('shop-cart'), head = document.querySelector('header.site'), top = head ? head.getBoundingClientRect().height + 12 : 12;
@@ -200,16 +225,17 @@
     else window.scrollTo({top: Math.max(0, box.getBoundingClientRect().top + window.pageYOffset - top)});
   }
   // Meta pixel ViewContent, sent once the checkout has answered (or could not), so the price is the one the checkout
-  // would charge. With ?buy= it names that product; otherwise all four, valued at the lowest price on the page.
-  // Only on a page that asks for it (data-pixel-view on <body>). It can never hold anything up.
+  // would charge. With a ?buy= link it names that product; otherwise the six rod options and the Kit, valued at the
+  // lowest of their prices. Only on a page that asks for it (data-pixel-view on <body>). It can never hold anything up.
   var viewed = false;
   function viewContent(){
     if (viewed || !document.body || !document.body.hasAttribute('data-pixel-view')) return;
     viewed = true;
     try {
       if (typeof fbq !== 'function') return;
-      var ids = BUY_ID ? [BUY_ID] : PRODUCTS.slice(), data = {content_name: 'Walkabout', content_ids: ids, content_type: 'product', currency: 'AUD'};
-      if (shop) data.value = Math.min.apply(null, ids.map(productPrice)) / 100;
+      var key = buyKey(), keys = key ? [key] : ROD_IDS.slice();
+      var data = {content_name: 'Walkabout', content_ids: shop ? keys.map(function(k){ return k === 'kit' ? 'kit' : feedId(k); }) : (BUY.id ? [BUY.id] : ROD_IDS.slice()), content_type: 'product', currency: 'AUD'};
+      if (shop) data.value = Math.min.apply(null, keys.map(keyPrice)) / 100;
       fbq('track', 'ViewContent', data);
     } catch (e) {}
   }
@@ -219,14 +245,34 @@
     try {
       var el = $('walkabout-products');
       if (!el || !live.open) return;
+      var keys = {};
+      ROD_IDS.forEach(function(k){ keys[k] = k; });
+      Object.keys(shop.extras).forEach(function(x){ Object.keys(shop.extras[x].sizes).forEach(function(size){ keys[sizeId(x, size)] = x + '|' + size; }); });
       var ld = JSON.parse(el.textContent);
       (ld['@graph'] || []).forEach(function(p){
-        if (PRODUCTS.indexOf(p.sku) < 0 || !p.offers) return;
-        p.offers.price = (productPrice(p.sku) / 100).toFixed(2);
-        p.offers.availability = 'https://schema.org/' + (onSale(p.sku) ? 'InStock' : 'OutOfStock');
+        var key = keys[p.sku];
+        if (!key || !p.offers) return;
+        p.offers.price = (keyPrice(key) / 100).toFixed(2);
+        p.offers.availability = 'https://schema.org/' + (onSale(key) ? 'InStock' : 'OutOfStock');
       });
       el.textContent = JSON.stringify(ld);
     } catch (e) {}
+  }
+  // The Pair card's choice: 1 Spin + 1 Baitcast (pair), 2 Spins (pair-spin) or 2 Baitcasts (pair-baitcast).
+  // A choice the rods left can't make shows "(sold out)" and can't be picked; if the picked one sells out,
+  // the first one that can still be made is picked instead.
+  function pairChoices(){ return [].slice.call(document.querySelectorAll('input[name="pair-pick"]')); }
+  function pickPair(key){ pairChoices().forEach(function(r){ r.checked = r.value === key; }); }
+  function pairPicked(){ var r = pairChoices().filter(function(x){ return x.checked; })[0]; return r ? r.value : 'pair'; }
+  function pairCard(){
+    var picks = pairChoices();
+    picks.forEach(function(r){
+      var out = live.open && leftOf(r.value) < 1, label = r.parentNode.querySelector('[data-pick-label]');
+      r.disabled = out;
+      if (label) label.textContent = label.getAttribute('data-pick-label') + (out ? ' (sold out)' : '');
+    });
+    var on = picks.filter(function(r){ return r.checked && !r.disabled; })[0];
+    if (!on) { var first = picks.filter(function(r){ return !r.disabled; })[0]; if (first) first.checked = true; }
   }
 
   function postage(){
@@ -269,6 +315,7 @@
     var w = live.open && live.waitlist && live.waitlist.pct ? live.waitlist : null, html = '';
     if (w) Object.keys(shop.rods).forEach(function(sku){
       var r = shop.rods[sku];
+      if (r.choice_of) return;   // two of the same is picked on the Pair card, never held on the waitlist
       if (!Object.keys(r.rods).some(function(kind){ return w[kind]; })) return;
       var wp = shop.waitlist && shop.waitlist.prices && shop.waitlist.prices[sku] || r.full;
       var dep = Math.round(wp * w.pct / 100), bal = wp - dep;
@@ -343,6 +390,7 @@
       li.className = out ? 'out' : '';
       li.innerHTML = out ? '<s>' + size + '</s> sold out' : size;
     });
+    pairCard();
     waitlist();
     render();
     timeWords();
@@ -353,6 +401,7 @@
     if (!t || !shop) return;
     if (t.dataset.deposit) { deposit(t.dataset.deposit, t); return; }
     if (t.dataset.add === 'kit') { add('kit|' + $('kit-shirt').value + '|' + $('kit-shirt-size').value + '|' + $('kit-shorts-size').value); $('shop-cart').scrollIntoView({behavior:'smooth', block:'center'}); }
+    else if (t.dataset.add === 'pair') { add(pairPicked()); $('shop-cart').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (t.dataset.add) { add(t.dataset.add); $('shop-cart').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (t.dataset.addx) { add(t.dataset.addx + '|' + $('size-' + t.dataset.addx).value); $('shop-cart').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (t.dataset.inc) add(t.dataset.inc);
@@ -366,12 +415,12 @@
     $('cart-go').addEventListener('click', function(){
       var go = this; go.disabled = true; go.textContent = 'Opening checkout…';
       // Meta pixel: a checkout has started, with the order panel total. It only tells Facebook; it can never hold up or stop the checkout.
-      // content_ids are the Meta shop products in the order (a kit in any sizes is 'kit'); shirts and shorts on their own are not sent.
+      // content_ids are the Meta feed ids of everything in the order (a kit in any sizes is 'kit', a shirt size is shirt-collared-l).
       try {
         if (typeof fbq === 'function') {
           var ic = {value: parseFloat($('cart-total').textContent.replace(/[^0-9.]/g, '')) || 0, currency: 'AUD'}, contents = [];
           Object.keys(cart).forEach(function(s){
-            var id = s.indexOf('kit|') === 0 ? 'kit' : (PRODUCTS.indexOf(s) > -1 ? s : '');
+            var id = feedId(s);
             if (!id) return;
             var have = contents.filter(function(c){ return c.id === id; })[0];
             if (have) have.quantity += cart[s]; else contents.push({id: id, quantity: cart[s]});
