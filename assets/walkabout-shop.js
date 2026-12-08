@@ -152,15 +152,21 @@
   }
   function rodPrice(sku){ var r = shop.rods[sku]; return founding() ? r.founding : r.full; }
   function kitPrice(){ return founding() ? shop.kit.founding : shop.kit.full; }
+  // Reel covers (GW, 8 Dec 2026): one Barefoot baitcaster reel cover with every baitcast rod, none with a spin rod.
+  // Worked out from the option's baitcast rods and reel_covers in walkabout-shop.json, the same way as the checkout
+  // (api/walkabout-checkout.js), the Meta feed (api/meta-catalog.js) and walkabout_meta.py.
+  function reelCovers(key){ var it = key === 'kit' ? shop.kit : shop.rods[key]; return ((it && it.rods || {}).baitcast || 0) * ((shop.reel_covers || {}).per_baitcast || 0); }
+  function reelPhrase(n){ var w = (shop.reel_covers || {}).words || 'Barefoot baitcaster reel cover'; return n < 1 ? '' : n === 1 ? 'a ' + w : n + ' ' + w + 's'; }
+  function plusReel(key){ var n = reelCovers(key); return n ? ', plus ' + reelPhrase(n) : ''; }
   function item(sku){
     if (sku.indexOf('kit|') === 0){
       var k = sku.split('|');
-      return {name: 'Expedition Kit: ' + (k[1] === 'shirt-hooded' ? 'hooded' : 'collared') + ' shirt ' + k[2] + ', shorts ' + k[3], price: kitPrice(), rod: true};
+      return {name: 'Expedition Kit: ' + (k[1] === 'shirt-hooded' ? 'hooded' : 'collared') + ' shirt ' + k[2] + ', shorts ' + k[3] + plusReel('kit'), price: kitPrice(), rod: true};
     }
     if (shop.rods[sku]) {
       var r = shop.rods[sku];
-      // Two of the same: "The Pair: 2 Spins, each with a spare tip".
-      return {name: r.choice_of ? 'The Pair: ' + r.label + ', each with a spare tip' : r.short === 'The Pair' ? 'The Pair, each with a spare tip' : 'Single, ' + r.short + ', with a spare tip', price: rodPrice(sku), rod: true};
+      // Two of the same: "The Pair: 2 Baitcasts, each with a spare tip, plus 2 Barefoot baitcaster reel covers".
+      return {name: (r.choice_of ? 'The Pair: ' + r.label + ', each with a spare tip' : r.short === 'The Pair' ? 'The Pair, each with a spare tip' : 'Single, ' + r.short + ', with a spare tip') + plusReel(sku), price: rodPrice(sku), rod: true};
     }
     var p = sku.split('|'), x = shop.extras[p[0]];
     return {name: x.name + ', ' + p[1], price: x.price, rod: false};
@@ -267,7 +273,7 @@
   // A choice the rods left can't make shows "(sold out)" and can't be picked; if the picked one sells out,
   // the first one that can still be made is picked instead.
   function pairChoices(){ return [].slice.call(document.querySelectorAll('input[name="pair-pick"]')); }
-  function pickPair(key){ pairChoices().forEach(function(r){ r.checked = r.value === key; }); }
+  function pickPair(key){ pairChoices().forEach(function(r){ r.checked = r.value === key; }); pairLines(); }
   function pairPicked(){ var r = pairChoices().filter(function(x){ return x.checked; })[0]; return r ? r.value : 'pair'; }
   function pairCard(){
     var picks = pairChoices();
@@ -278,6 +284,13 @@
     });
     var on = picks.filter(function(r){ return r.checked && !r.disabled; })[0];
     if (!on) { var first = picks.filter(function(r){ return !r.disabled; })[0]; if (first) first.checked = true; }
+    pairLines();
+  }
+  // The Pair card's list shows only the lines for the picked choice (data-pair names the choices a line is for):
+  // "2 spins." and no reel cover for 2 Spins, "2 baitcasts." and "2 Barefoot baitcaster reel covers." for 2 Baitcasts.
+  function pairLines(){
+    var key = pairPicked();
+    [].forEach.call(document.querySelectorAll('[data-pair]'), function(el){ el.hidden = el.getAttribute('data-pair').split(' ').indexOf(key) < 0; });
   }
 
   function postage(){
@@ -401,6 +414,7 @@
     timeWords();
   }
 
+  document.addEventListener('change', function(e){ if (e.target && e.target.name === 'pair-pick') pairLines(); });
   document.addEventListener('click', function(e){
     var t = e.target.closest('[data-add],[data-addx],[data-inc],[data-dec],[data-deposit]');
     if (!t || !shop) return;

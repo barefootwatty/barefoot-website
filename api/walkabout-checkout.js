@@ -342,6 +342,18 @@ function checkoutNote(shop) {
   return n.after ? String(n.after).slice(0, 1000) : "";
 }
 
+// Reel covers (GW, 8 Dec 2026): one Barefoot baitcaster reel cover with every baitcast rod, none with a spin rod.
+// Worked out from the option's baitcast rods and reel_covers in walkabout-shop.json, the same way as the page
+// (assets/walkabout-shop.js) and the Meta feed. The Stripe line names say it, and the paid session carries the
+// order's total as metadata.reel_covers, for packing. It never changes a price or the stock count (metadata.items).
+function reelCoversOf(shop, option) {
+  return ((option && option.rods) || {}).baitcast * ((shop.reel_covers || {}).per_baitcast || 0) || 0;
+}
+function plusReel(shop, n) {
+  const w = (shop.reel_covers || {}).words || "Barefoot baitcaster reel cover";
+  return n < 1 ? "" : n === 1 ? `, plus a ${w}` : `, plus ${n} ${w}s`;
+}
+
 export default async function handler(req, res) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   let shop;
@@ -442,6 +454,7 @@ export default async function handler(req, res) {
 
   const lines = [];
   const meta = [];
+  let reelCovers = 0;
   const want = { spin: 0, baitcast: 0 };
   let rodCount = 0;
   let wantKits = 0;
@@ -455,7 +468,9 @@ export default async function handler(req, res) {
     if (shop.rods[sku]) {
       const rod = shop.rods[sku];
       for (const [kind, each] of Object.entries(rod.rods)) { want[kind] += qty * each; rodCount += qty * each; }
-      lines.push({ name: rod.name + (st.founding ? " — Founding rod" : ""), amount: st.founding ? rod.founding : rod.full, qty });
+      const covers = reelCoversOf(shop, rod);
+      reelCovers += qty * covers;
+      lines.push({ name: rod.name + plusReel(shop, covers) + (st.founding ? " — Founding rod" : ""), amount: st.founding ? rod.founding : rod.full, qty });
       meta.push(`${sku}:${qty}`);
       continue;
     }
@@ -470,7 +485,9 @@ export default async function handler(req, res) {
       for (const k of [`${shirt}|${shirtSize}`, `${shop.kit.shorts}|${shortsSize}`]) wantX[k] = (wantX[k] || 0) + qty;
       xName[`${shirt}|${shirtSize}`] = `${sh.name} in ${shirtSize}`;
       xName[`${shop.kit.shorts}|${shortsSize}`] = `${so.name} in ${shortsSize}`;
-      lines.push({ name: `Walkabout Expedition Kit: the Pair (each rod with a spare tip), ${sh.name} (${shirtSize}), footy shorts (${shortsSize})` + (st.founding ? " — Founding rods" : ""),
+      const kitCovers = reelCoversOf(shop, shop.kit);
+      reelCovers += qty * kitCovers;
+      lines.push({ name: `Walkabout Expedition Kit: the Pair (each rod with a spare tip), ${sh.name} (${shirtSize}), footy shorts (${shortsSize})` + plusReel(shop, kitCovers) + (st.founding ? " — Founding rods" : ""),
         amount: st.founding ? shop.kit.founding : shop.kit.full, qty });
       meta.push(`${sku}:${qty}`);
       continue;
@@ -526,6 +543,7 @@ export default async function handler(req, res) {
     metadata: {
       shop: "walkabout",
       items: meta.join(",").slice(0, 480),
+      reel_covers: String(reelCovers),
       founding: st.founding ? "yes" : "no",
       barra_brain_waitlist: body.waitlist ? "yes" : "no",
     },

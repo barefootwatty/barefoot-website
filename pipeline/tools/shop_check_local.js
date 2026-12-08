@@ -567,7 +567,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
     const cartText = (page) => page.locator('#cart-lines').innerText();
     const inView = (page, sel) => page.evaluate((sl) => { const r = document.querySelector(sl).getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; }, sel);
     const settle = async (page) => { await loaded(page); await page.waitForTimeout(1500); };
-    const NAMES = { 'rod-spin': 'Single, Spin, with a spare tip', 'rod-baitcast': 'Single, Baitcast, with a spare tip', pair: 'The Pair, each with a spare tip', 'pair-spin': 'The Pair: 2 Spins, each with a spare tip', 'pair-baitcast': 'The Pair: 2 Baitcasts, each with a spare tip', 'shirt-hooded&size=Kids%2010': 'Guide Series hooded shirt, Kids 10' };
+    const NAMES = { 'rod-spin': 'Single, Spin, with a spare tip\n', 'rod-baitcast': 'Single, Baitcast, with a spare tip, plus a Barefoot baitcaster reel cover', pair: 'The Pair, each with a spare tip, plus a Barefoot baitcaster reel cover', 'pair-spin': 'The Pair: 2 Spins, each with a spare tip\n', 'pair-baitcast': 'The Pair: 2 Baitcasts, each with a spare tip, plus 2 Barefoot baitcaster reel covers', 'shirt-hooded&size=Kids%2010': 'Guide Series hooded shirt, Kids 10' };
     for (const [name, opts] of WIDTHS) {
       for (const id of ['rod-spin', 'rod-baitcast', 'pair', 'pair-spin', 'pair-baitcast', 'shirt-hooded&size=Kids%2010']) {
         const { ctx, page } = await newPage(browser, opts, answer(LIVE));
@@ -702,7 +702,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       await page.locator('[data-add="pair"]').click();
       await page.waitForTimeout(400);
       const c = await cartText(page);
-      ok(/The Pair: 2 Baitcasts, each with a spare tip/.test(c) && /\$650/.test(c) && /Total \$675/.test((await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ')), `11. ${name}: picking 2 Baitcasts and Get the Pair puts 2 Baitcasts at $650 in the order ($675 with postage)`, c);
+      ok(/The Pair: 2 Baitcasts, each with a spare tip, plus 2 Barefoot baitcaster reel covers/.test(c) && /\$650/.test(c) && /Total \$675/.test((await page.locator('#shop-cart').innerText()).replace(/\s+/g, ' ')), `11. ${name}: picking 2 Baitcasts and Get the Pair puts 2 Baitcasts at $650 in the order ($675 with postage)`, c);
       await page.evaluate(() => document.querySelector('.hero-offer').scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400);
       await page.locator('.hero-offer').screenshot({ path: path.join(OUT, 'pair-card-' + name + '.jpg'), type: 'jpeg', quality: 86 });
       await page.evaluate(() => document.getElementById('shop-cart').scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400);
@@ -727,6 +727,53 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
       await settle(page);
       const picked = await page.evaluate(() => document.querySelector('input[name="pair-pick"]:checked').value);
       ok(picked === 'pair-baitcast', '11. With no spins left, the Pair card moves to 2 Baitcasts by itself', picked);
+      await ctx.close();
+    }
+    // Reel covers (GW, 8 Dec 2026): one per baitcast rod. The Pair card's list follows the choice; the Single card says it.
+    {
+      const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      const list = () => page.evaluate(() => [].filter.call(document.querySelectorAll('.hero-offer .checklist li'), li => li.offsetParent !== null).map(li => li.innerText.trim()));
+      const WANT = {
+        pair: ['1 spin and 1 baitcast.', 'Each rod comes with a spare tip: 4 tips between 2 rods.', 'Barefoot baitcaster reel cover.', '2027 Darwin Barra Bite-Time Calendar.'],
+        'pair-spin': ['2 spins.', 'Each rod comes with a spare tip: 4 tips between 2 rods.', '2027 Darwin Barra Bite-Time Calendar.'],
+        'pair-baitcast': ['2 baitcasts.', 'Each rod comes with a spare tip: 4 tips between 2 rods.', '2 Barefoot baitcaster reel covers.', '2027 Darwin Barra Bite-Time Calendar.'],
+      };
+      const first = await list();
+      ok(same(first, WANT.pair), '12. Pair card is built showing 1 Spin + 1 Baitcast with 1 reel cover', JSON.stringify(first));
+      for (const [key, label] of [['pair-spin', '2 Spins'], ['pair-baitcast', '2 Baitcasts'], ['pair', '1 Spin + 1 Baitcast']]) {
+        await page.locator('.pairpick label', { hasText: label }).click();
+        await page.waitForTimeout(200);
+        const got = await list();
+        ok(same(got, WANT[key]), `12. Picking ${label} shows its own list (${key === 'pair-spin' ? 'no reel cover' : key === 'pair' ? '1 reel cover' : '2 reel covers'})`, JSON.stringify(got));
+      }
+      const single = await page.evaluate(() => document.querySelector('[data-add="rod-spin"]').closest('.shopcard').innerText);
+      ok(single.includes('The Baitcast also comes with a Barefoot baitcaster reel cover.'), '12. Single card says the Baitcast comes with a reel cover');
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await newPage(browser, {}, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html?buy=pair-baitcast', { waitUntil: 'load' });
+      await settle(page);
+      const got = await page.evaluate(() => [].filter.call(document.querySelectorAll('.hero-offer .checklist li'), li => li.offsetParent !== null).map(li => li.innerText.trim()));
+      ok(got.includes('2 Barefoot baitcaster reel covers.') && got.includes('2 baitcasts.'), '12. ?buy=pair-baitcast also turns the Pair card list to 2 Baitcasts', JSON.stringify(got));
+      await ctx.close();
+    }
+    for (const [name, opts] of WIDTHS) {
+      const { ctx, page } = await newPage(browser, opts, answer(LIVE));
+      await page.clock.install({ time: new Date(AFTER) });
+      await page.goto(BASE + '/walkabout.html', { waitUntil: 'load' });
+      await settle(page);
+      for (const [key, label] of [['pair-spin', '2 Spins'], ['pair-baitcast', '2 Baitcasts']]) {
+        await page.locator('.pairpick label', { hasText: label }).click();
+        await page.evaluate(() => document.querySelector('.hero-offer').scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400);
+        await page.locator('.hero-offer').screenshot({ path: path.join(OUT, 'pair-card-' + key + '-' + name + '.jpg'), type: 'jpeg', quality: 86 });
+      }
+      await page.evaluate(() => document.querySelector('[data-add="rod-spin"]').closest('.shopcard').scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(400);
+      await page.locator('.shopcard', { has: page.locator('[data-add="rod-spin"]') }).last().screenshot({ path: path.join(OUT, 'single-card-' + name + '.jpg'), type: 'jpeg', quality: 86 });
       await ctx.close();
     }
     // Shipping & returns page

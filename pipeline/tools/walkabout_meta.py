@@ -11,7 +11,9 @@ block /api/meta-catalog reads. walkabout-shop.js brings price and stock up to th
 once the page loads. Never hand-edit the block: change the settings and run this.
 
 What --check also checks (pre-launch audit runs it):
-  - every sentence of every catalogue description is on the Walkabout page, word for word;
+  - every sentence of every catalogue description is on the Walkabout page, word for word (with the reel
+    cover sentence filled in from reel_covers, so "2 Barefoot baitcaster reel covers." must be on it too);
+  - the Pair card has a reel cover line for each choice that comes with any (data-pair lines);
   - every catalogue photo exists;
   - every line in the words block of shipping-returns.html is on the Walkabout page (its text or its
     script), word for word, so that page never says anything /walkabout does not;
@@ -59,6 +61,29 @@ def postage_lines(shop):
             f"Rest of the world: {money(p['ROW']['rod'])}. The buyer pays any import taxes."]
 
 
+def reel_covers(shop, pid):
+    """How many reel covers an option comes with: its baitcast rods times per_baitcast (same rule as the page,
+    the checkout and api/meta-catalog.js)."""
+    item = shop["kit"] if pid == "kit" else shop["rods"][pid]
+    return item.get("rods", {}).get("baitcast", 0) * shop["reel_covers"]["per_baitcast"]
+
+
+def reel_sentence(shop, n):
+    w = shop["reel_covers"]["words"]
+    return "" if n < 1 else f"{w}." if n == 1 else f"{n} {w}s."
+
+
+def description(shop, pid):
+    """The catalogue sentences for one option, with {reel_covers} filled in (or left out for none)."""
+    out = []
+    for sentence in shop["catalog"]["products"][pid]["description"]:
+        if sentence == "{reel_covers}":
+            sentence = reel_sentence(shop, reel_covers(shop, pid))
+        if sentence:
+            out.append(sentence)
+    return out
+
+
 def size_id(sku, size):
     """The feed id of one shirt or shorts size: shirt-collared-l, shorts-kids10 (same rule as api/meta-catalog.js)."""
     return sku + "-" + re.sub(r"\s+", "", size.lower())
@@ -75,7 +100,7 @@ def block(shop):
             "@id": f"{SITE}/walkabout#{pid}",
             "sku": pid,
             "name": item["name"],
-            "description": " ".join(p["description"]),
+            "description": " ".join(description(shop, pid)),
             "image": f"{SITE}/{p['image']}",
             "brand": {"@type": "Brand", "name": cat["brand"]},
             "offers": {
@@ -130,7 +155,7 @@ def out_of_step(root):
         if not p:
             problems.append(f"catalog: no entry for {pid}")
             continue
-        for sentence in p["description"]:
+        for sentence in description(shop, pid):
             if flat(sentence) not in page_text:
                 problems.append(f"catalog {pid}: not on the Walkabout page: {sentence}")
         if not os.path.isfile(os.path.join(root, p["image"])):
@@ -147,6 +172,17 @@ def out_of_step(root):
     for pid, rod in shop["rods"].items():
         if rod.get("choice_of") and f'name="pair-pick" value="{pid}"' not in page:
             problems.append(f"walkabout.html: the Pair card has no choice for {pid}")
+        if rod.get("choice_of") or pid == "pair":
+            n = reel_covers(shop, pid)
+            line = None
+            for m2 in re.finditer(r'<li\b([^>]*\bdata-reel\b[^>]*)>(.*?)</li>', page, re.S):
+                attr = re.search(r'data-pair="([^"]*)"', m2.group(1))
+                if attr and pid in attr.group(1).split():
+                    line = m2
+            if n and (not line or flat(text_of(line.group(2))) != reel_sentence(shop, n)):
+                problems.append(f"walkabout.html: the Pair card's reel cover line for {pid} should read: {reel_sentence(shop, n)}")
+            if not n and line:
+                problems.append(f"walkabout.html: the Pair card shows a reel cover line for {pid}, which comes with none")
 
     for line in postage_lines(shop):
         if line not in page_text:

@@ -22,6 +22,7 @@
     "after": "Posted from Darwin. Every rod comes with a spare tip." },
   "waitlist": { "_readme": "Deposit waitlist for the next batch. It only ever shows for a rod that has sold out, and only while enabled is true. prices are the next-batch prices a deposit locks in (AUD cents, GST included). deposit_pct is the share of that price paid up front. The same prices are written in words on the waitlist card on both Walkabout pages: change them there too.", "enabled": false, "deposit_pct": 30, "prices": { "rod-spin": 32500, "rod-baitcast": 32500, "pair": 60000 } },
   "_two_of_the_same_readme": "Two of the same (GW, 8 Dec 2026): any two Walkabouts are the Pair price, Founding or full. They are picked on the Pair card (choice_of: pair), so they have no card of their own and never show on the deposit waitlist. 'label' is the words on the Pair card's choice.",
+  "reel_covers": { "_readme": "Reel covers (GW, 8 Dec 2026): one Barefoot baitcaster reel cover with every baitcast rod, none with a spin rod. How many an option comes with is worked out from its baitcast rods (under 'rods' in each rod option and the kit) times per_baitcast, so the page, the order box, the Stripe lines, the Meta feed and the Product block all count the same way. 'words' is the name used for one cover (2 or more get an s on the end). Paid orders carry the total in their Stripe metadata as reel_covers, for packing.", "per_baitcast": 1, "words": "Barefoot baitcaster reel cover" },
   "rods": {
     "rod-spin": { "name": "Walkabout Spin (Single, with a spare tip)", "short": "Spin", "founding": 29500, "full": 35000, "stock": 99, "rods": { "spin": 1 } },
     "rod-baitcast": { "name": "Walkabout Baitcast (Single, with a spare tip)", "short": "Baitcast", "founding": 29500, "full": 35000, "stock": 99, "rods": { "baitcast": 1 } },
@@ -44,7 +45,7 @@
     "ROW": { "label": "Somewhere else", "rod": 8000 }
   },
   "catalog": {
-    "_readme": "The Meta (Facebook and Instagram) shop. /api/meta-catalog turns this block into the product list Meta reads, and pipeline/tools/walkabout_meta.py writes the same products into the Product block on walkabout.html. One entry per product, keyed by the id used in /walkabout?buy=<id>. Title and price come from the rods and kit above, so they never need typing here. 'description' is a list of sentences that must each be on the Walkabout page word for word (the check in walkabout_meta.py fails if one is not). 'image' is a photo in assets/img.",
+    "_readme": "The Meta (Facebook and Instagram) shop. /api/meta-catalog turns this block into the product list Meta reads, and pipeline/tools/walkabout_meta.py writes the same products into the Product block on walkabout.html. One entry per product, keyed by the id used in /walkabout?buy=<id>. Title and price come from the rods and kit above, so they never need typing here. 'description' is a list of sentences that must each be on the Walkabout page word for word (the check in walkabout_meta.py fails if one is not). The sentence {reel_covers} is filled in from reel_covers above: 'Barefoot baitcaster reel cover.' for one, '2 Barefoot baitcaster reel covers.' for two, and left out for none. 'image' is a photo in assets/img.",
     "brand": "Barefoot Fishing Safaris",
     "category": "Sporting Goods > Outdoor Recreation > Fishing > Fishing Rods",
     "products": {
@@ -52,6 +53,8 @@
         "image": "assets/img/walkabout-tips-spin-1600.jpg",
         "description": [
           "A spare tip with every rod.",
+          "The tips swap between the spin and the baitcast.",
+          "{reel_covers}",
           "7’2\", 10 to 17 lb, extra fast.",
           "Casts 1/4 to 5/8 oz lures.",
           "4 pieces. Spin and baitcast on the same blank.",
@@ -68,6 +71,8 @@
         "image": "assets/img/walkabout-tips-baitcast-1600.jpg",
         "description": [
           "A spare tip with every rod.",
+          "The tips swap between the spin and the baitcast.",
+          "{reel_covers}",
           "7’2\", 10 to 17 lb, extra fast.",
           "Casts 1/4 to 5/8 oz lures.",
           "4 pieces. Spin and baitcast on the same blank.",
@@ -86,7 +91,7 @@
           "1 spin and 1 baitcast.",
           "Each rod comes with a spare tip: 4 tips between 2 rods.",
           "The tips swap between the spin and the baitcast.",
-          "Barefoot baitcaster reel cover.",
+          "{reel_covers}",
           "7’2\", 10 to 17 lb, extra fast.",
           "Casts 1/4 to 5/8 oz lures.",
           "4 pieces. Spin and baitcast on the same blank.",
@@ -102,9 +107,10 @@
       "pair-spin": {
         "image": "assets/img/walkabout-tips-spin-1600.jpg",
         "description": [
+          "2 spins.",
           "Each rod comes with a spare tip: 4 tips between 2 rods.",
           "The tips swap between the spin and the baitcast.",
-          "Barefoot baitcaster reel cover.",
+          "{reel_covers}",
           "7’2\", 10 to 17 lb, extra fast.",
           "Casts 1/4 to 5/8 oz lures.",
           "4 pieces. Spin and baitcast on the same blank.",
@@ -120,9 +126,10 @@
       "pair-baitcast": {
         "image": "assets/img/walkabout-tips-baitcast-1600.jpg",
         "description": [
+          "2 baitcasts.",
           "Each rod comes with a spare tip: 4 tips between 2 rods.",
           "The tips swap between the spin and the baitcast.",
-          "Barefoot baitcaster reel cover.",
+          "{reel_covers}",
           "7’2\", 10 to 17 lb, extra fast.",
           "Casts 1/4 to 5/8 oz lures.",
           "4 pieces. Spin and baitcast on the same blank.",
@@ -141,7 +148,7 @@
           "The Pair: 1 spin, 1 baitcast, each with a spare tip.",
           "Guide Series shirt, collared or hooded.",
           "Barefoot footy shorts.",
-          "Barefoot baitcaster reel cover.",
+          "{reel_covers}",
           "The tips swap between the spin and the baitcast.",
           "7’2\", 10 to 17 lb, extra fast.",
           "Casts 1/4 to 5/8 oz lures.",
@@ -176,7 +183,7 @@
         "shorts": {
           "image": "assets/img/walkabout-merch-collared-front-hands-on-hips-520.jpg",
           "description": [
-                        "One leg check, one leg navy barra print."
+            "One leg check, one leg navy barra print."
           ]
         }
       }

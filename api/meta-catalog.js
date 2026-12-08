@@ -67,6 +67,17 @@ function priceOf(shop, live, id) {
   return founding ? item.founding : item.full;
 }
 
+// The description sentences, with {reel_covers} filled in: one Barefoot baitcaster reel cover per baitcast rod
+// (reel_covers in walkabout-shop.json), "2 Barefoot baitcaster reel covers." for two, left out for none.
+// Same rule as the page, the checkout and pipeline/tools/walkabout_meta.py.
+function description(shop, sentences, item) {
+  const rc = shop.reel_covers || {};
+  const n = (((item && item.rods) || {}).baitcast || 0) * (rc.per_baitcast || 0);
+  const w = rc.words || "Barefoot baitcaster reel cover";
+  const reel = n < 1 ? "" : n === 1 ? `${w}.` : `${n} ${w}s.`;
+  return (sentences || []).map((x) => (x === "{reel_covers}" ? reel : x)).filter(Boolean).join(" ");
+}
+
 const sizeId = (sku, size) => `${sku}-${String(size).toLowerCase().replace(/\s+/g, "")}`;
 
 function rows(shop, live) {
@@ -77,7 +88,7 @@ function rows(shop, live) {
     return {
       id,
       title: item.name,
-      description: (p.description || []).join(" "),
+      description: description(shop, p.description, item),
       availability: canSell(shop, live, id) ? "in stock" : "out of stock",
       condition: "new",
       price: (priceOf(shop, live, id) / 100).toFixed(2) + " AUD",

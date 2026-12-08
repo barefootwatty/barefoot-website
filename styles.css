@@ -1024,7 +1024,7 @@ section.navy .shopcart #cart-status{color:#9a3412;font-weight:600}
 @media(max-width:340px){.nav a.headbuy{padding:.8em .8em;letter-spacing:.03em}}
 /* Deposit waitlist card: only shown once a rod has sold out */
 .shopwait{margin-top:1.6rem;padding:28px;max-width:640px}
-.shopwait[hidden],.checklist[hidden]{display:none}
+.shopwait[hidden],.checklist[hidden],.checklist li[hidden]{display:none}
 .shopwait .waitrow{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 0;border-top:1px solid var(--dune);color:var(--charcoal)}
 .shopwait .btn{border:none;cursor:pointer;min-height:48px;flex:0 0 auto}
 .shopwait .btn[disabled]{opacity:.5;cursor:not-allowed}
@@ -1101,6 +1101,7 @@ figure.kitlead{margin:0}
   .shopcards.kitbelow .kitwide figure.kitshot{margin:0}
 }
 .checklist li.merchline{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.checklist li.merchline[hidden]{display:none}
 .linethumbs{display:flex;gap:4px;flex:0 0 auto}
 .linethumb{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;line-height:0}
 .linethumb img{display:block;height:56px;width:auto;border-radius:6px}
