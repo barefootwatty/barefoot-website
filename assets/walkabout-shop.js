@@ -19,17 +19,22 @@
   var CHECKING = 'We are checking shirt and shorts stock right now, so they can\'t be ordered for a few minutes. Rods are fine to order.';
   // The Christmas words are temporary: they show only until "christmas_order_by" (walkabout-shop.json, Darwin time)
   // has passed. After that the lasting words show: the heading "The Walkabout is still on sale.", "Every rod comes
-  // with a spare tip." under each price, and AFTER_XMAS in the strip at the top, under the heading (where the clock
+  // with a spare tip." under each price, and afterXmas() in the strip at the top, under the heading (where the clock
   // was) and in the shipping answer. walkabout.html is built with the lasting words, so they are written there too:
   // change both places.
-  // AFTER_XMAS itself takes itself down at "christmas_words_end" (Boxing Day): from then on the strip just says
-  // "Still on sale.", the line under the heading goes, and the shipping answer keeps its first line only.
-  var AFTER_XMAS = 'Orders from now on may not arrive before Christmas.';
+  // afterXmas() (GW, 8 Dec 2026: last post from Darwin is Friday 18 December, then nothing until Monday 4 January)
+  // is EXPRESS_XMAS until "express_order_by", then POST_BREAK. It takes itself down at "christmas_words_end"
+  // (posting starts again): from then on the strip just says "Still on sale.", the line under the heading goes,
+  // and the shipping answer keeps its first line only.
+  var EXPRESS_XMAS = 'Order by 17 December with Express Post for Christmas.';
+  var POST_BREAK = 'Orders from now on post on Monday 4 January.';
   function beforeChristmas(){ return Date.now() < Date.parse(shop && shop.christmas_order_by || ''); }
+  function expressOn(){ return Date.now() < Date.parse(shop && shop.express_order_by || ''); }
   function christmasWordsOn(){ return !(Date.now() >= Date.parse(shop && shop.christmas_words_end || '')); }
-  // Which set of timed words the page should be showing: before christmas_order_by, between it and
-  // christmas_words_end, or after both. The clock compares this every second to catch up after a sleep.
-  function phase(){ return beforeChristmas() ? 'xmas' : christmasWordsOn() ? 'after' : 'settled'; }
+  function afterXmas(){ return expressOn() ? EXPRESS_XMAS : POST_BREAK; }
+  // Which set of timed words the page should be showing: before christmas_order_by, then until express_order_by,
+  // then until christmas_words_end, then after all three. The clock compares this every second to catch up after a sleep.
+  function phase(){ return beforeChristmas() ? 'xmas' : !christmasWordsOn() ? 'settled' : expressOn() ? 'express' : 'break'; }
   // The note under each price card once Founding prices have ended.
   function foundingOver(){ return live.foundingLeft > 0 ? 'The Founding price has ended.' : beforeChristmas() ? 'Order by Monday 7 December for Christmas.' : 'Every rod comes with a spare tip.'; }
   // Timed lines on the page, all built hidden. A line marked data-until shows only until its time has passed;
@@ -53,7 +58,7 @@
   // second and catches up the moment the screen wakes (see clock).
   var changeTimer, wordsFor;
   function nextChange(){
-    var now = Date.now(), next = Infinity, times = [Date.parse(shop.christmas_order_by || ''), Date.parse(shop.christmas_words_end || '')];
+    var now = Date.now(), next = Infinity, times = [Date.parse(shop.christmas_order_by || ''), Date.parse(shop.express_order_by || ''), Date.parse(shop.christmas_words_end || '')];
     [].forEach.call(document.querySelectorAll('[data-until]'), function(el){ times.push(lineTime(el, 'data-until')); });
     [].forEach.call(document.querySelectorAll('[data-from]'), function(el){ times.push(lineTime(el, 'data-from')); });
     times.forEach(function(t){ if (t > now && t < next) next = t; });
@@ -73,7 +78,7 @@
 
   // Countdown under the offer heading. While Founding prices are on it counts down to "founding_ends",
   // with the rods-left line above it once fewer than "founding_count_below" are left.
-  // Once Founding prices have ended it counts down to "christmas_order_by", then shows AFTER_XMAS instead of a clock.
+  // Once Founding prices have ended it counts down to "christmas_order_by", then shows afterXmas() instead of a clock.
   // The checkout itself decides the price on the server: this is only the clock people see.
   // Once Founding prices have ended, the Founding-only words step aside for the ones that are still true.
   function switchWords(){
@@ -91,7 +96,7 @@
     // (days, hrs, min, sec) with the words either side, and hides whenever this one does.
     var el = $('founding-clock'), head = $('head-clock');
     if (!el || !shop) return;
-    // The page has crossed christmas_order_by or christmas_words_end since its words were last set (for one, a phone
+    // The page has crossed christmas_order_by, express_order_by or christmas_words_end since its words were last set (for one, a phone
     // that slept across it): set them all again now. timeWords comes back here once the words match the time.
     if (wordsFor !== undefined && wordsFor !== phase()) { timeWords(); return; }
     if (!live.open) { el.hidden = true; if (head) head.hidden = true; return; }
@@ -129,8 +134,8 @@
         // just says "Still on sale." and the spot under the heading is empty, so it hides.
         after = true;
         if (christmasWordsOn()) {
-          html = AFTER_XMAS;
-          top = '<span class="hc-lead">Still on sale.</span><span class="hc-tail">' + AFTER_XMAS + '</span>';
+          html = afterXmas();
+          top = '<span class="hc-lead">Still on sale.</span><span class="hc-tail">' + afterXmas() + '</span>';
         } else top = '<span class="hc-lead">Still on sale.</span>';
       }
     }

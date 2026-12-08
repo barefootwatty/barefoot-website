@@ -894,10 +894,11 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
            The page is also built in its LASTING state. The Christmas words (the heading "Get one in time for
            Christmas.", the order-by note under each price card, and the lines marked data-until) are added by
            walkabout-shop.js only until "christmas_order_by" in assets/walkabout-shop.json has passed. After that
-           the page shows the words written here, with nothing to edit on the day, plus "Orders from now on may
-           not arrive before Christmas." in the strip at the top, in the clock's spot below and on the lines
-           marked data-from (those show only once that time has passed). That line takes itself down again at
-           "christmas_words_end" (Boxing Day): the strip then just says "Still on sale." and the line under the
+           the page shows the words written here, with nothing to edit on the day, plus (GW, 8 Dec 2026) "Order by
+           17 December with Express Post for Christmas." until "express_order_by", then "Orders from now on post on
+           Monday 4 January.", in the strip at the top, in the clock's spot below and on the lines marked data-from
+           (those show only once their time has passed). That line takes itself down at "christmas_words_end"
+           (posting starts again on 4 January): the strip then just says "Still on sale." and the line under the
            heading goes. A line marked with both data-from and data-until shows only between the two.
            The heading below, the note under each price card and the two button labels are also written in
            walkabout-shop.js: change the words in both places. -->
@@ -1107,7 +1108,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <details><summary>How heavy is it?</summary><p>About 125 g.</p></details>
       <details><summary>How long is it packed down?</summary><p>65 cm.</p></details>
       <details><summary>What&rsquo;s postage?</summary><p>Australia: $25, or $30 Express.<br>New Zealand: $45.<br>Papua New Guinea: $75.<br>Rest of the world: $80. The buyer pays any import taxes.</p></details>
-      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<span data-until="christmas_order_by" hidden><br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</span><span data-from="christmas_order_by" data-until="christmas_words_end" hidden><br>Orders from now on may not arrive before Christmas.</span></p></details>
+      <details><summary>When does it ship?</summary><p>The rods are in Darwin and every one is checked before it ships.<span data-until="christmas_order_by" hidden><br>Order by Monday 7 December for Parcel Post before Christmas.<br>Orders post between 8 and 10 December.</span><span data-from="christmas_order_by" data-until="express_order_by" hidden><br>Order by 17 December with Express Post for Christmas.<br>Friday 18 December is the last post for the year.</span><span data-from="express_order_by" data-until="christmas_words_end" hidden><br>Orders from now on post on Monday 4 January.</span></p></details>
       <details><summary>How does the warranty work?</summary><p>Register the Purchase ID card from the box on the Barefoot website. Registered owners also get the Fuji guide codes for spare guides.</p></details>
       <details><summary>Can I swap or return a shirt or shorts?</summary><p>Shirts and shorts: happy to swap for a different size if returned unworn, in original condition, with tags on. You pay the return postage.<br>No refunds for change of mind on shirts and shorts.<br>This doesn&rsquo;t affect your rights under the Australian Consumer Law. Faulty items will be repaired, replaced or refunded.</p></details>
     </div>

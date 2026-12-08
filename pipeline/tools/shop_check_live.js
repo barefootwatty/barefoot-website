@@ -5,9 +5,10 @@
 // pressed. NB every request that is not to the Barefoot site itself is blocked, so the Meta pixel never fires and
 // these visits stay out of the ad numbers. The thank-you page is opened with that blocking too, so no sale is counted.
 // Which words /walkabout should show depends on the time: the Christmas words until "christmas_order_by" in the live
-// assets/walkabout-shop.json, GW's after-Christmas words after it (1 Dec 2026), and from "christmas_words_end"
-// (Boxing Day) the settled words: "Orders from now on may not arrive before Christmas." gone everywhere, the strip
-// just "Still on sale.". The expected words are typed in below.
+// assets/walkabout-shop.json, then GW's after-Christmas words (8 Dec 2026: last post Fri 18 Dec, none until Mon 4 Jan):
+// "Order by 17 December with Express Post for Christmas." until "express_order_by", then "Orders from now on post
+// on Monday 4 January.", and from "christmas_words_end" (4 January) the settled words: that line gone everywhere,
+// the strip just "Still on sale.". The expected words are typed in below.
 //
 // Run from anywhere (needs Node and Playwright with Chromium; behind a proxy it uses HTTPS_PROXY):
 //   mkdir -p /tmp/shoplive && node pipeline/tools/shop_check_live.js /tmp/shoplive
@@ -20,13 +21,16 @@ let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) fails++; console.log((cond ? 'PASS  ' : 'FAIL  ') + label + (extra && !cond ? '\n        ' + extra : '')); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const AFTER_LINE = 'Orders from now on may not arrive before Christmas.';
-const PAST = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.\n' + AFTER_LINE, strip: 'STILL ON SALE. ' + AFTER_LINE };
-const SETTLED = { heading: PAST.heading, note: PAST.note, ship: 'The rods are in Darwin and every one is checked before it ships.', strip: 'STILL ON SALE.' };
+const EXPRESS_LINE = 'Order by 17 December with Express Post for Christmas.', LAST_POST = 'Friday 18 December is the last post for the year.';
+const BREAK_LINE = 'Orders from now on post on Monday 4 January.';
+const pastWords = (express) => { const l = express ? EXPRESS_LINE : BREAK_LINE; return { line: l, extra: express ? [LAST_POST] : [], heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.\n' + l + (express ? '\n' + LAST_POST : ''), strip: 'STILL ON SALE. ' + l }; };
+let PAST = pastWords(true);
+const SETTLED = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.', strip: 'STILL ON SALE.' };
 const FOUNDING_LINE = 'The Founding hundred have sold.';
 const XMAS = { heading: 'Get one in time for Christmas.', note: 'Order by Monday 7 December for Christmas.',
   ship: 'The rods are in Darwin and every one is checked before it ships.\nOrder by Monday 7 December for Parcel Post before Christmas.\nOrders post between 8 and 10 December.' };
 const POST_LINE = 'Orders post between 8 and 10 December.', POST_UNTIL = Date.parse('2026-12-10T23:59:59+09:30');
+const LAST_LINE = 'Friday 18 December is the last post for the year. Orders after that post on Monday 4 January.', LAST_UNTIL = Date.parse('2027-01-04T00:00:00+09:30');
 
 const WATCH = () => {
   window.__seen = {};
@@ -75,9 +79,12 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, 'live-' + n + '
   await c0.close();
   const xmas = Date.now() < Date.parse(shop.christmas_order_by);
   const settled = !xmas && Date.now() >= Date.parse(shop.christmas_words_end);
+  const express = Date.now() < Date.parse(shop.express_order_by);
+  PAST = pastWords(express);
+  const AFTER_LINE = PAST.line;
   const W = xmas ? XMAS : settled ? SETTLED : PAST;
-  console.log('Now is ' + (xmas ? 'before christmas_order_by (' + shop.christmas_order_by + ')' : settled ? 'past christmas_words_end (' + shop.christmas_words_end + ')' : 'between christmas_order_by and christmas_words_end') + ', so /walkabout should show the ' + (xmas ? 'Christmas' : settled ? 'settled (Boxing Day on)' : 'after-Christmas') + ' words.');
-  ok(shop.christmas_words_end === '2026-12-26T00:00:00+09:30', 'Shop settings: christmas_words_end is midnight 25/26 December, Darwin time (' + shop.christmas_words_end + ')');
+  console.log('Now is ' + (xmas ? 'before christmas_order_by (' + shop.christmas_order_by + ')' : settled ? 'past christmas_words_end (' + shop.christmas_words_end + ')' : (express ? 'between christmas_order_by and express_order_by' : 'between express_order_by and christmas_words_end')) + ', so /walkabout should show the ' + (xmas ? 'Christmas' : settled ? 'settled (4 January on)' : express ? 'Express-for-Christmas' : 'back-on-4-January') + ' words.');
+  ok(shop.express_order_by === '2026-12-17T23:59:59+09:30' && shop.christmas_words_end === '2027-01-04T00:00:00+09:30', 'Shop settings: express_order_by is the end of Thu 17 December and christmas_words_end midnight 3/4 January, Darwin time (' + shop.express_order_by + ', ' + shop.christmas_words_end + ')');
   const fLines = String(shop.closed_message).match(/founding/i);
   ok(!fLines, 'Shop settings: the closed message no longer mentions Founding ("' + shop.closed_message + '")');
 
@@ -110,7 +117,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, 'live-' + n + '
       } else {
         ok(head === PAST.strip && line === AFTER_LINE && (await page.locator('#head-clock .hc-tile').count()) === 0, name + ' /walkabout: no clock; strip reads "' + PAST.strip + '" and the line under the heading "' + AFTER_LINE + '"', JSON.stringify({ head, line }));
         const d = await lines(page, /christmas|\d{1,2} December/);
-        ok(d.length === 3 && d.every(l => l === AFTER_LINE), name + ' /walkabout: the only dated wording anywhere is "' + AFTER_LINE + '"', JSON.stringify(d));
+        ok(d.length === 3 + PAST.extra.length && d.every(l => l === AFTER_LINE || PAST.extra.includes(l)), name + ' /walkabout: the only dated wording anywhere is "' + [AFTER_LINE].concat(PAST.extra).join('" and "') + '"', JSON.stringify(d));
       }
       const kit = await text(page, '[data-kitleft]');
       ok((await page.locator('#shop-extras .shopextra').count()) === 3 && /of 30 left|Sold out/.test(kit), name + ' /walkabout: order panel loaded live stock (kit: "' + kit + '")');
@@ -143,7 +150,8 @@ const shot = (page, n) => page.screenshot({ path: path.join(OUT, 'live-' + n + '
       ok(resp && resp.status() === 200, name + ' thank-you: live page opens');
       await width(page, opts.viewport.width, name + ' thank-you');
       const d = await lines(page, /December|midnight/);
-      ok(same(d, Date.now() < POST_UNTIL ? [POST_LINE] : []), name + ' thank-you: posting dates ' + (Date.now() < POST_UNTIL ? 'read "' + POST_LINE + '" only' : 'gone'), JSON.stringify(d));
+      const wantD = (Date.now() < POST_UNTIL ? [POST_LINE] : []).concat(Date.now() < LAST_UNTIL ? [LAST_LINE] : []);
+      ok(same(d, wantD), name + ' thank-you: posting dates ' + (wantD.length ? 'read "' + wantD.join('" and "') + '" only' : 'gone'), JSON.stringify(d));
       await walk(page); await to(page, '.section-head h2', 20); await shot(page, name + '-thanks');
       await ctx.close();
     }

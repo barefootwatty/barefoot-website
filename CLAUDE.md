@@ -90,6 +90,11 @@ A fix added there applies to every page on the next rebuild.
   is "Every rod comes with a spare tip.", and "Orders from now on may not
   arrive before Christmas." shows in the strip at the top (beside the buy
   button), in the clock's spot under the heading and in the shipping answer.
+  **8 Dec 2026 (GW): last post from Darwin is Fri 18 Dec, then nothing until
+  Mon 4 Jan.** So that line is now "Order by 17 December with Express Post for
+  Christmas." until `express_order_by`, then "Orders from now on post on Monday
+  4 January." until `christmas_words_end` (4 Jan), when it takes itself down.
+  `checkout_notes` and the thank-you page carry the same dates.
 - **Meta shop (8 Dec 2026).** `/walkabout?buy=<id>` (rod-spin, rod-baitcast, pair, kit) opens the page with that option picked; the Kit goes to its size pickers. `/api/meta-catalog` is the CSV Meta reads: it asks `/api/walkabout-checkout` the same question the page does, so price and stock never need typing; `?check=1` shows the source (`from: checkout` is healthy). Descriptions, photos, brand and category live in the `catalog` block of `assets/walkabout-shop.json`; every description sentence must be on `/walkabout` word for word. `pipeline/tools/walkabout_meta.py .` writes the Product block on walkabout.html from those settings, and its `--check` (run by the pre-launch audit) also holds `shipping-returns.html` to words already on `/walkabout`. ViewContent is sent by `walkabout-shop.js` (body `data-pixel-view`), not the page head.
 - **Timed wording has two patterns.** In the settings, `checkout_notes` holds
   steps with an `until` time, then `after`. On a page, a line marked
