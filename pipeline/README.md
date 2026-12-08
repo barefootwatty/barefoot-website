@@ -202,3 +202,31 @@ reads the JSON live, so it follows the site.
   guide moves to a new season.
 - Look at the price tables at phone width before a change goes live, and
   print the auto-reply (above) to see the email.
+
+## Walkabout refunds
+
+A refund is done in Stripe by hand. The shop then needs one note on the
+payment so the refunded rods go back on sale (the shop counts rods sold from
+Stripe, and a refund on its own does not change that count).
+
+1. Open the payment in Stripe: https://dashboard.stripe.com/payments
+   (search the buyer's name or email, open the Barefoot Walkabout order).
+2. Work out the amount: the price each item was paid at on that order
+   (Founding or full, as shown on the payment). Postage is one flat fee per
+   order, so it stays unless the whole order is refunded.
+3. Click **Refund**, choose a partial amount if not the whole order, reason
+   "Requested by customer", and confirm.
+4. On the same payment, under **Metadata**, click **Edit metadata** and add:
+   key `returned`, value = what is not being sent, in the shop's own codes,
+   e.g. `rod-spin:1`, `rod-baitcast:1`, `pair:1`, `pair-spin:1`.
+   Two or more: separate with commas (`rod-spin:1,pair:1`).
+   The shop puts those rods back on sale within a minute.
+5. Shirts or shorts: set that line on the Orders tab of the
+   "Barefoot Merch Manifest" Sheet to **Cancelled** (never delete the line).
+6. Email the buyer: what was refunded, the amount, and that it shows on their
+   card in 5 to 10 business days.
+7. Check: https://barefootfishingsafaris.com.au/api/walkabout-checkout shows
+   one more rod under "left" for that kind.
+
+The codes are the ones in the payment's checkout "items" note (e.g.
+`rod-spin:1,pair:1`). A `returned` code the order does not have is ignored.

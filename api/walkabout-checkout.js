@@ -40,6 +40,9 @@
 //     lines, this takes the order off by itself (so a sale is never missed);
 //   - from then on the Sheet's own numbers cover it and this stops taking it off
 //     (so a sale is never taken off twice).
+// REFUNDS (steps in pipeline/README.md): after a refund in Stripe, add metadata
+// "returned" to that payment, listing what is not being sent in the same form as
+// "items" (e.g. rod-spin:1 or pair:1). Those rods come off the sold count and go back on sale.
 // To put a refunded shirt back on sale, set its Orders line to "Cancelled".
 // Do not delete the line: with no ref on the Sheet the order counts as sold again.
 //
@@ -109,10 +112,19 @@ async function sold(shop) {
   for (let page = 0; page < 20; page++) {
     const res = await stripe("GET", "/checkout/sessions", {
       limit: 100, status: "complete", created: { gte: shop.launch_ts }, starting_after: after,
+      expand: ["data.payment_intent"],
     });
     for (const s of res.data) {
       if (!s.metadata || s.metadata.shop !== "walkabout" || s.payment_status !== "paid") continue;
       const items = parseItems(s.metadata.items);
+      // REFUNDS: items refunded and not sent are typed on the Stripe payment as metadata
+      // "returned" (same form as "items", e.g. rod-spin:1). They go back on sale.
+      const pi = s.payment_intent && typeof s.payment_intent === "object" ? s.payment_intent : null;
+      for (const [k, n] of Object.entries(parseItems(pi && pi.metadata && pi.metadata.returned))) {
+        if (!items[k]) continue;
+        items[k] = Math.max(0, items[k] - n);
+        if (!items[k]) delete items[k];
+      }
       orders.push({ tail: String(s.id).slice(-6), items });
       for (const [k, n] of Object.entries(items)) totals[k] = (totals[k] || 0) + n;
     }
