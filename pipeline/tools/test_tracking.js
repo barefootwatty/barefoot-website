@@ -84,19 +84,25 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   ok(ev.custom_data.value === 725 && ev.custom_data.content_ids.length === 3, "value and products");
   ok(W.metaEvent(paid, 1796790898 + 30 * 86400).event_time > 1796790898, "late retry stays inside Meta's 7 days");
 
-  // ---- sales log row ----
-  const row = W.salesRow({ ...paid, discounts: [{ promotion_code: { code: "MATE20" } }] }, { meta: "yes", kit: "yes" });
-  ok(row.length === 24, "24 columns");
-  ok(row[0] === new Date((paid.created + 9.5 * 3600) * 1000).toISOString().slice(0, 16).replace("T", " "), "Darwin date");
-  ok(row[1] === "WKB-" + "F6g7H8", "order ref like the Manifest (last 6 of the Stripe id)");
-  ok(row[4] === 700 && row[5] === 25 && row[7] === 725 && row[8] === "MATE20", "money and code");
-  ok(row[15] === "instagram" && row[18] === "reel-tip" && row[21] === "yes", "last source and Meta click");
-  ok(!row.join(" ").includes("Test Buyer") && !row.join(" ").includes("example.com"), "no name or email in the Sheet");
-  ok(W.salesRow({ ...paid, metadata: { ...paid.metadata, src_last: "s==cmd|m=x" } }, { meta: "", kit: "" })[15] === "'=cmd", "no formulas from links");
+  // ---- sales log row: the Orders tab's own columns (A to V), then where they came from (W to AB) ----
+  const row = W.salesRow({ ...paid, discounts: [{ promotion_code: { code: "MATE20" } }], metadata: { ...paid.metadata,
+    items: "rod-spin:1,pair:1,kit|shirt-hooded|M|XL:1,shirt-collared|L:2", reel_covers: "2", founding: "no", barra_brain_waitlist: "yes" } }, { meta: "yes", kit: "yes" });
+  ok(row.length === 28, "28 columns (A to AB)");
+  ok(row[0] === new Date((paid.created + 9.5 * 3600) * 1000).toISOString().slice(0, 10), "date in Darwin");
+  ok(row[2] === paid.id && row[3] === "Test Buyer" && row[5] === "NT" && row[6] === "AU", "order id, name, state, country like the hand-typed rows");
+  ok(row[7] === "1 single spin rod, 1 Pair, 1 Kit (hooded shirt M, footy shorts XL), 2 collared shirts (L). Reel covers: 2", "what they bought: " + row[7]);
+  ok(JSON.stringify(row.slice(8, 16)) === "[1,0,1,1,5,2,1,1]", "counts for the Summary tab: " + JSON.stringify(row.slice(8, 16)));
+  ok(row[16] === "no" && row[17] === 25 && row[18] === 725 && row[19] === "yes", "founding, postage, total, waitlist");
+  ok(row[20].startsWith("rod-spin:1") && row[21] === "", "items code, and packing notes left for the post run");
+  ok(row[22] === "direct" && row[23] === "instagram / organic / reel-tip", "came from: " + row[22] + " | " + row[23]);
+  ok(row[24] === "MATE20" && row[25] === "yes" && row[26] === "yes" && row[27] === "yes", "code, Meta click, Meta sent, Kit tagged");
+  ok(W.salesRow({ ...paid, metadata: { ...paid.metadata, items: "pair-spin:1", reel_covers: "0" } }, {})[7] === "1 Pair (two spin)", "two-of-the-same pair named");
+  ok(W.salesRow({ ...paid, customer_details: { ...paid.customer_details, name: "=HYPERLINK(1)" } }, {})[3] === "'=HYPERLINK(1)", "no formulas from what a buyer typed");
 
   // ---- the whole webhook, with stand-ins for Stripe, Meta, Kit and Google ----
   const calls = [];
-  let sheetRows = [["Order ref"]];
+  let sheetRows = [["Order ID"]];
+  const sheetUpdates = [];
   global.fetch = async (url, opt = {}) => {
     calls.push({ url: String(url), opt });
     const json = (o, status = 200) => ({ ok: status < 300, status, json: async () => o });
@@ -107,8 +113,9 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
     if (url.startsWith("https://api.kit.com/v4/tags/")) return json({ subscriber: { id: 42 } }, 201);
     if (url.startsWith("https://sts.googleapis.com/")) return json({ access_token: "sts" });
     if (url.startsWith("https://iamcredentials.googleapis.com/")) return json({ accessToken: "g" });
-    if (url.includes("/values/Sales!B%3AB") || url.includes("/values/Sales%21B%3AB")) return json({ values: sheetRows });
-    if (url.includes(":append")) { sheetRows.push([JSON.parse(opt.body).values[0][1]]); return json({}); }
+    if (url.includes("/values/Orders!C%3AC") || url.includes("/values/Orders%21C%3AC")) return json({ values: sheetRows });
+    if (url.includes(":append")) { sheetRows.push([JSON.parse(opt.body).values[0][2]]); return json({}); }
+    if (opt.method === "PUT" && url.includes("/values/Orders")) { sheetUpdates.push({ url: decodeURIComponent(url), values: JSON.parse(opt.body).values[0] }); return json({}); }
     return json({}, 404);
   };
   Object.assign(process.env, { STRIPE_WEBHOOK_SECRET: secret, STRIPE_SECRET_KEY: "sk_test_x", META_CAPI_TOKEN: "t", KIT_API_KEY: "k",
@@ -125,7 +132,17 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   ok(metaCall && metaCall.url.includes("/2251866841589597/events"), "sent to the Barefoot pixel");
   ok(calls.some((c) => c.url === "https://api.kit.com/v4/tags/26478287/subscribers/42"), "Walkabout buyer tag");
   r = await run(body, sig(Math.floor(Date.now() / 1000), body, secret));
-  ok(r.out.sheet === "already there" && sheetRows.length === 2, "a Stripe retry never doubles the Sheet");
+  ok(r.out.sheet === "already there, came-from added" && sheetRows.length === 2, "a Stripe retry never doubles the Sheet");
+  const up = sheetUpdates[sheetUpdates.length - 1];
+  ok(up && up.url.includes("Orders!W2:AB2") && up.values.length === 6, "existing row: only W to AB of that row are written " + JSON.stringify(up));
+  sheetRows.push(["cs_test_TYPEDBYHAND00001"]);
+  const typed = { ...paid, id: "cs_test_TYPEDBYHAND00001" };
+  const tb = Buffer.from(JSON.stringify({ type: "checkout.session.completed", data: { object: typed } }));
+  const f0 = global.fetch;
+  global.fetch = async (url, opt) => String(url).startsWith("https://api.stripe.com/") ? { ok: true, status: 200, json: async () => typed } : f0(url, opt);
+  r = await run(tb, sig(Math.floor(Date.now() / 1000), tb, secret));
+  ok(r.out.sheet === "already there, came-from added" && sheetRows.length === 3 && sheetUpdates[sheetUpdates.length - 1].url.includes("Orders!W3:AB3"), "an order already in the log keeps A to V, gets its came-from columns");
+  global.fetch = f0;
   r = await run(body, sig(Math.floor(Date.now() / 1000), body, "whsec_wrong"));
   ok(r.code === 400, "unsigned call refused");
 
@@ -136,7 +153,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   const realFetch = global.fetch;
   global.fetch = async (url, opt) => String(url).startsWith("https://api.stripe.com/") ? { ok: true, status: 200, json: async () => dep } : realFetch(url, opt);
   r = await run(depBody, sig(Math.floor(Date.now() / 1000), depBody, secret));
-  ok(r.code === 200 && r.out.meta === "opted out" && r.out.kit === "deposit, not tagged" && r.out.sheet === "yes", "deposit, opted out: " + JSON.stringify(r.out));
+  ok(r.code === 200 && r.out.meta === "opted out" && r.out.kit === "deposit, not tagged" && r.out.sheet === "deposit, not logged", "deposit, opted out: " + JSON.stringify(r.out));
   ok(!calls.some((c) => c.url.startsWith("https://graph.facebook.com/")), "nothing sent to Meta after a no");
   ok(W.metaEvent(dep).event_name === "Lead", "deposit is a Lead");
 

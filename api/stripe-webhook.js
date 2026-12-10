@@ -5,8 +5,10 @@
 //      buyer's browser blocks the pixel. Skipped if the buyer said no to the Meta pixel on our site.
 //   2. tags the buyer "Walkabout buyer" in Kit (orders only, not deposits). Kit then sends its welcome email.
 //      Someone who unsubscribed stays unsubscribed: Kit's "create subscriber" never changes that.
-//   3. adds one row to the Google Sheet "Walkabout sales log": the date, order ref, items, money, any code
-//      used, where the buyer first and last came from, and whether 1 and 2 worked. No name, email or address.
+//   3. adds the order to the Orders tab of the Google Sheet "Walkabout Launch - Sales Log (PRIVATE)", in the
+//      same columns as the hand-typed launch orders (so the Summary tab and the post runs work as before), plus
+//      where the buyer first and last came from, any code used, and whether 1 and 2 worked. An order already
+//      on the tab (same Stripe order id in column C) is never added again. Deposits are not added.
 // Each step runs on its own: one failing never stops the others. If any step fails, the answer to Stripe is
 // an error, so Stripe tries again later (for up to 3 days). A retry never doubles anything: Meta drops the
 // repeat by its event id, Kit tags are once only, and the Sheet row is only added if the order ref isn't there.
@@ -15,7 +17,7 @@
 //   STRIPE_WEBHOOK_SECRET  the "signing secret" Stripe shows for this webhook (starts whsec_). Secret.
 //   META_CAPI_TOKEN        a Conversions API access token made in Meta Events Manager for the pixel. Secret.
 //   KIT_API_KEY            a Kit v4 API key (Kit > Settings > Developer). Secret.
-//   SALES_LOG_SHEET_ID     the "Walkabout sales log" Sheet's id (the long code in its web address).
+//   SALES_LOG_SHEET_ID     the sales log Sheet's id (the long code in its web address).
 //   META_TEST_EVENT_CODE   only while testing: Meta's test code, so events show under "Test events".
 // It also uses STRIPE_SECRET_KEY, GOOGLE_STOCK_READER and GOOGLE_WORKLOAD_PROVIDER (see walkabout-checkout.js).
 // The Google service account needs Editor access to the sales log Sheet (it only has Viewer on the Merch
@@ -176,34 +178,88 @@ async function googleWriter(vercelNote) {
 const dollars = (c) => Math.round(Number(c) || 0) / 100;
 export function orderRef(id) { return "WKB-" + String(id).slice(-6); }
 
+// Where a visit came from, in a few words: "instagram / organic / reel-tip", "l.instagram.com", or "direct".
+function cameFrom(line) {
+  if (!line) return "";
+  const t = readTouch(line);
+  const tags = [t.s, t.m, t.t || t.c].filter(Boolean).join(" / ");
+  const out = tags || t.r || "direct";
+  return out + (t.fb === "1" && !/facebook|instagram/.test(out) ? " (Meta ad click)" : "");
+}
+
+const GARMENT = { "shirt-collared": "collared shirt", "shirt-hooded": "hooded shirt", shorts: "footy shorts" };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// The row for the Orders tab of "Walkabout Launch - Sales Log (PRIVATE)", in the same columns the launch
+// orders were typed in by hand (A to V), so the Summary tab's sums and the post runs (Trev) work as before.
+// Column V (Packing notes) is left empty for the post run. W to AB are new: where the buyer came from.
 export function salesRow(s, status) {
   const m = s.metadata || {};
-  const f = readTouch(m.src_first), l = readTouch(m.src_last);
+  const cd = s.customer_details || {};
+  const ship = (s.collected_information && s.collected_information.shipping_details) || {};
+  const addr = ship.address || cd.address || {};
+  const items = {};
+  String(m.items || "").split(",").forEach((p) => { const i = p.lastIndexOf(":"); const n = parseInt(p.slice(i + 1), 10); if (i > 0 && n > 0) items[p.slice(0, i)] = (items[p.slice(0, i)] || 0) + n; });
+  const c = { spin: 0, bait: 0, pairs: 0, kits: 0, rods: 0, collared: 0, hooded: 0, shorts: 0 };
+  const words = [];
+  const garment = (sku, n) => { if (sku === "shirt-collared") c.collared += n; else if (sku === "shirt-hooded") c.hooded += n; else if (sku === "shorts") c.shorts += n; };
+  for (const [key, n] of Object.entries(items)) {
+    if (key === "rod-spin") { c.spin += n; c.rods += n; words.push(plural(n, "single spin rod", "single spin rods")); }
+    else if (key === "rod-baitcast") { c.bait += n; c.rods += n; words.push(plural(n, "single baitcast rod", "single baitcast rods")); }
+    else if (key === "pair" || key === "pair-spin" || key === "pair-baitcast") {
+      c.pairs += n; c.rods += 2 * n;
+      words.push(plural(n, "Pair", "Pairs") + (key === "pair-spin" ? " (two spin)" : key === "pair-baitcast" ? " (two baitcast)" : ""));
+    } else if (key.startsWith("kit|")) {
+      const [, shirt, shirtSize, shortsSize] = key.split("|");
+      c.kits += n; c.rods += 2 * n; garment(shirt, n); garment("shorts", n);
+      words.push(`${plural(n, "Kit", "Kits")} (${GARMENT[shirt] || shirt} ${shirtSize}, footy shorts ${shortsSize})`);
+    } else {
+      const [sku, size] = key.split("|");
+      garment(sku, n);
+      words.push(`${plural(n, GARMENT[sku] || sku, (GARMENT[sku] || sku) + "s")} (${size})`);
+    }
+  }
+  const covers = parseInt(m.reel_covers, 10) || 0;
   const t = s.total_details || {};
-  const darwin = new Date(((Number(s.created) || Date.now() / 1000) + 9.5 * 3600) * 1000).toISOString().slice(0, 16).replace("T", " ");
-  const codes = (s.discounts || []).map((d) => (d.promotion_code && d.promotion_code.code) || (typeof d.promotion_code === "string" ? d.promotion_code : "") || (d.coupon && d.coupon.name) || "").filter(Boolean).join(", ");
-  const metaClick = f.fb === "1" || l.fb === "1" || !!m.fbc;
-  return [
-    darwin, orderRef(s.id), m.shop === "walkabout-waitlist" ? "Deposit" : "Order", m.items || "",
-    dollars(s.amount_subtotal), dollars(t.amount_shipping), dollars(t.amount_discount), dollars(s.amount_total), codes,
-    f.s || "", f.m || "", f.c || "", f.t || "", f.r || "", f.p || "",
-    l.s || "", l.m || "", l.c || "", l.t || "", l.r || "", l.p || "",
-    metaClick ? "yes" : "no", status.meta, status.kit,
-  ].map((v) => (typeof v === "string" ? v.replace(/^[=+\-@]/, "'$&") : v));
+  const at = new Date(((Number(s.created) || Date.now() / 1000) + 9.5 * 3600) * 1000).toISOString();
+  const codes = (s.discounts || []).map((d) => (d.promotion_code && d.promotion_code.code) || (d.coupon && d.coupon.name) || "").filter(Boolean).join(", ");
+  const metaClick = readTouch(m.src_first).fb === "1" || readTouch(m.src_last).fb === "1" || !!m.fbc;
+  const row = [
+    at.slice(0, 10), at.slice(11, 16), s.id, cd.name || ship.name || "", cd.email || "", addr.state || "", addr.country || "",
+    words.join(", ") + (covers ? `. Reel covers: ${covers}` : ""),
+    c.spin, c.bait, c.pairs, c.kits, c.rods, c.collared, c.hooded, c.shorts,
+    m.founding === "yes" ? "yes" : "no", dollars(t.amount_shipping), dollars(s.amount_total), m.barra_brain_waitlist === "yes" ? "yes" : "no",
+    m.items || "", "",
+    cameFrom(m.src_first), cameFrom(m.src_last), codes, metaClick ? "yes" : "no", status.meta, status.kit,
+  ];
+  // Nothing a buyer or a link typed can become a spreadsheet formula.
+  return row.map((v) => (typeof v === "string" ? v.replace(/^[=+\-@]/, "'$&") : v));
 }
 
 async function toSheet(s, status, vercelNote) {
   const id = process.env.SALES_LOG_SHEET_ID;
   if (!id) return "not set up";
+  // Deposits for the next batch are not orders to post, so they stay out of the Orders tab (Stripe has them).
+  if ((s.metadata || {}).shop !== "walkabout") return "deposit, not logged";
   const token = await googleWriter(vercelNote);
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values`;
   const auth = { Authorization: `Bearer ${token}` };
-  let r = await fetch(`${base}/${encodeURIComponent("Sales!B:B")}`, { headers: auth });
+  let r = await fetch(`${base}/${encodeURIComponent("Orders!C:C")}`, { headers: auth });
   let j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`sheet-read-${r.status}`);
-  const ref = orderRef(s.id);
-  if ((j.values || []).some((row) => row[0] === ref)) return "already there";
-  r = await fetch(`${base}/${encodeURIComponent("Sales!A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+  // Already there (added by the hourly sales-log task, typed in by hand, or a Stripe retry): never added twice.
+  // Only the "came from" columns W to AB of that row are filled in; A to V (and the packing notes in V) are never touched.
+  const at = (j.values || []).findIndex((row) => row[0] === s.id);
+  if (at >= 0) {
+    const n = at + 1;
+    r = await fetch(`${base}/${encodeURIComponent(`Orders!W${n}:AB${n}`)}?valueInputOption=USER_ENTERED`, {
+      method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, auth),
+      body: JSON.stringify({ values: [salesRow(s, status).slice(22)] }),
+    });
+    if (!r.ok) throw new Error(`sheet-update-${r.status}`);
+    return "already there, came-from added";
+  }
+  r = await fetch(`${base}/${encodeURIComponent("Orders!A1")}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
     method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth),
     body: JSON.stringify({ values: [salesRow(s, status)] }),
   });
