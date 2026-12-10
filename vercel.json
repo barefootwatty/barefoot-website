@@ -49,6 +49,61 @@
       "permanent": false
     },
     {
+      "source": "/r/ig-bio",
+      "destination": "/walkabout?utm_source=instagram&utm_medium=bio&utm_campaign=walkabout",
+      "permanent": false
+    },
+    {
+      "source": "/r/ig",
+      "destination": "/walkabout?utm_source=instagram&utm_medium=organic&utm_campaign=walkabout",
+      "permanent": false
+    },
+    {
+      "source": "/r/ig/:post",
+      "destination": "/walkabout?utm_source=instagram&utm_medium=organic&utm_campaign=walkabout&utm_content=:post",
+      "permanent": false
+    },
+    {
+      "source": "/r/fb",
+      "destination": "/walkabout?utm_source=facebook&utm_medium=organic&utm_campaign=walkabout",
+      "permanent": false
+    },
+    {
+      "source": "/r/fb/:post",
+      "destination": "/walkabout?utm_source=facebook&utm_medium=organic&utm_campaign=walkabout&utm_content=:post",
+      "permanent": false
+    },
+    {
+      "source": "/r/yt",
+      "destination": "/walkabout?utm_source=youtube&utm_medium=video&utm_campaign=walkabout",
+      "permanent": false
+    },
+    {
+      "source": "/r/tiktok",
+      "destination": "/walkabout?utm_source=tiktok&utm_medium=organic&utm_campaign=walkabout",
+      "permanent": false
+    },
+    {
+      "source": "/r/email",
+      "destination": "/walkabout?utm_source=kit&utm_medium=email&utm_campaign=walkabout",
+      "permanent": false
+    },
+    {
+      "source": "/r/email/:name",
+      "destination": "/walkabout?utm_source=kit&utm_medium=email&utm_campaign=walkabout&utm_content=:name",
+      "permanent": false
+    },
+    {
+      "source": "/r/qr/:where",
+      "destination": "/walkabout?utm_source=qr&utm_medium=print&utm_campaign=walkabout&utm_content=:where",
+      "permanent": false
+    },
+    {
+      "source": "/r/crew/:code",
+      "destination": "/walkabout?utm_source=ambassador&utm_medium=referral&utm_campaign=walkabout&utm_content=:code",
+      "permanent": false
+    },
+    {
       "source": "/runoff-barra-fishing",
       "destination": "/run-off-barra-fishing",
       "permanent": true

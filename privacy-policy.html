@@ -62,14 +62,18 @@
 </section>
 
 <article class="article">
-  <p class="byline">Barefoot Fishing Safaris &middot; Coolalinga, Northern Territory &middot; Last updated November 2026</p>
+  <p class="byline">Barefoot Fishing Safaris &middot; Coolalinga, Northern Territory &middot; Last updated December 2026</p>
 
   <p class="lead">We're a fishing safari business, not a data company. This site is built to collect as little about you as possible, and here's the plain-English version of how it works.</p>
 
   <h2>What this website collects</h2>
   <ul>
     <li><strong>Nothing automatically, with one exception.</strong> No analytics trackers, no advertising pixels and no tracking cookies anywhere but the Walkabout pages.</li>
-    <li><strong>The Walkabout pages</strong> use the Meta pixel to measure our Facebook and Instagram ads, and what Meta does with that is covered by <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta's privacy policy</a>.</li>
+    <li><strong>The Walkabout pages</strong> use the Meta pixel to measure our Facebook and Instagram ads. It tells Meta which Walkabout pages you looked at, what you put in your order and, if you buy, what the order was worth. Meta sets its own cookies to do this. <a href="#" role="button" id="pixel-off" hidden>Turn the Meta pixel off for this browser</a><span id="pixel-off-done" hidden>The Meta pixel is off for this browser.</span></li>
+    <li><strong>When you buy a Walkabout,</strong> our website also tells Meta about the sale directly, so we can tell which ads work. Your email, phone, name and postal address are scrambled (hashed) first, so Meta can match them to an account but can't read them. Your internet address and browser type go too. If you've turned the Meta pixel off, nothing is sent. Meta is based overseas, and what it does with this is covered by <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta's privacy policy</a>.</li>
+    <li><strong>Where you came from.</strong> The Walkabout pages remember, in your own browser, which link or website brought you there (for example an Instagram post or one of our emails). If you order, that goes with your order so we know which posts and ads are worth doing. It never includes anything you typed.</li>
+    <li><strong>Walkabout payments</strong> are handled by Stripe, which keeps your name, email, phone, postal address and card details (we never see your card). Stripe is based overseas. We keep a sales log of what was bought and where the buyer came from, with no names in it. Buyers are added to our Kit email list for setup tips and warranty news, and every email has a working unsubscribe link.</li>
+    <li><strong>Walkabout warranty registrations</strong> come to Watty by email and are kept as your warranty record. They aren't added to a mailing list or shared with Meta.</li>
     <li><strong>Enquiry forms</strong> send us exactly what you typed &mdash; your name, email, and whatever trip details you filled in &mdash; and nothing else. It arrives as an email in our inbox, delivered by Resend, our email delivery service. We use it to answer you. We don't add you to any mailing list off the back of an enquiry.</li>
     <li><strong>Free guide sign-ups</strong> (like the Black Books, the tides cheat sheet or newsletters) are delivered through Kit, our email service. Your name and email go to Kit so we can send you the guide and the occasional fishing update. Unsubscribe links are in every email and they work.</li>
     <li>Our hosting provider keeps standard <strong>server logs</strong> (IP address, pages requested) for security and reliability, like every website on the internet.</li>
@@ -121,5 +125,19 @@
 })();
 </script>
 
+<script>
+/* The Meta pixel opt-out. The Walkabout pages only load the pixel when this browser hasn't said no
+   (localStorage "bf-pixel-off" = "1"), and the checkout then sends nothing to Meta either (assets/walkabout-source.js). */
+(function(){
+  try {
+    var b = document.getElementById('pixel-off'), d = document.getElementById('pixel-off-done');
+    if (!b || !d) return;
+    var off = function(){ return localStorage.getItem('bf-pixel-off') === '1'; };
+    var show = function(){ b.hidden = off(); d.hidden = !off(); };
+    b.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.setItem('bf-pixel-off', '1'); } catch (e) {} show(); });
+    show();
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>

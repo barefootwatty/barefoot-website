@@ -19,6 +19,8 @@
 <meta property="og:locale" content="en_AU">
 <!-- Meta Pixel: lets Facebook and Instagram ads see visits and sales on the Walkabout pages. Walkabout pages only. -->
 <script>
+/* Not loaded at all if this browser said no to the Meta pixel (privacy-policy.html, localStorage "bf-pixel-off"). */
+(function(){ var off = false; try { off = localStorage.getItem('bf-pixel-off') === '1'; } catch (e) {} if (off) return;
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -30,6 +32,7 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 fbq('init', '2251866841589597');
 fbq('track', 'PageView');
 fbq('track', 'ViewContent', {content_name: 'Walkabout', currency: 'AUD'});
+})();
 </script>
 <noscript><img height="1" width="1" style="display:none" alt=""
 src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscript=1"
@@ -360,6 +363,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
   });
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=15" defer></script>
+<script src="assets/walkabout-source.js?v=1" defer></script>
+<script src="assets/walkabout-shop.js?v=16" defer></script>
 </body>
 </html>

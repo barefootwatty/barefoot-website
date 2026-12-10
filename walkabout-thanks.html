@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="styles.css?v=30">
 <!-- Meta Pixel: lets Facebook and Instagram ads see visits and sales on the Walkabout pages. Walkabout pages only. -->
 <script>
+/* Not loaded at all if this browser said no to the Meta pixel (privacy-policy.html, localStorage "bf-pixel-off"). */
+(function(){ var off = false; try { off = localStorage.getItem('bf-pixel-off') === '1'; } catch (e) {} if (off) return;
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -28,17 +30,42 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '2251866841589597');
 fbq('track', 'PageView');
+})();
 /* One order is counted once: refreshing this page must not count it again (remembered for this browser tab).
-   A deposit for the next batch lands here with ?deposit=1 and counts as a Lead, not a Purchase. */
+   A deposit for the next batch lands here with ?deposit=1 and counts as a Lead, not a Purchase.
+   Stripe sends the buyer here with ?order=<checkout id>. The page asks the checkout what was bought
+   (/api/walkabout-checkout?order=...: value, currency and product ids only), so Purchase carries the real value
+   and products. The checkout id is the event id: the Stripe webhook (api/stripe-webhook.js) tells Meta about the
+   same sale with the same id, and Meta keeps one of the two. If the checkout can't answer in 4 seconds, the event
+   still goes, without the value. */
 (function(){
   try {
-    var deposit = /[?&]deposit=1/.test(location.search);
-    var key = deposit ? 'walkabout-pixel-lead' : 'walkabout-pixel-purchase';
+    var q = new URLSearchParams(location.search);
+    var deposit = q.get('deposit') === '1';
+    var order = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(q.get('order') || '') ? q.get('order') : '';
+    var key = (deposit ? 'walkabout-pixel-lead' : 'walkabout-pixel-purchase') + (order ? '-' + order : '');
     var seen = false;
     try { seen = sessionStorage.getItem(key) === '1'; } catch (e) {}
     if (seen || typeof fbq !== 'function') return;
-    fbq('track', deposit ? 'Lead' : 'Purchase', {currency: 'AUD', content_name: 'Walkabout'});
-    try { sessionStorage.setItem(key, '1'); } catch (e) {}
+    var sent = false;
+    var send = function(o){
+      if (sent) return;
+      sent = true;
+      var data = {currency: 'AUD', content_name: 'Walkabout'};
+      if (o && o.ok) {
+        data.value = o.value; data.currency = o.currency || 'AUD';
+        if (o.content_ids && o.content_ids.length) {
+          data.content_ids = o.content_ids; data.contents = o.contents; data.content_type = 'product'; data.num_items = o.num_items;
+        }
+      }
+      if (order) data.order_id = order;
+      fbq('track', deposit ? 'Lead' : 'Purchase', data, order ? {eventID: order} : undefined);
+      try { sessionStorage.setItem(key, '1'); } catch (e) {}
+    };
+    if (!order || !window.fetch) { send(null); return; }
+    setTimeout(function(){ send(null); }, 4000);
+    fetch('/api/walkabout-checkout?order=' + encodeURIComponent(order), {cache: 'no-store'})
+      .then(function(r){ return r.json(); }).then(send, function(){ send(null); });
   } catch (e) {}
 })();
 </script>

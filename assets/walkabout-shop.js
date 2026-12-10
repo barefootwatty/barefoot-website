@@ -349,7 +349,8 @@
     btn.disabled = true; btn.textContent = 'Opening checkout…';
     var fail = function(msg){ if (st) st.textContent = msg; btn.disabled = false; btn.textContent = label; };
     fetch('/api/walkabout-checkout', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({deposit: true, from: location.pathname.replace(/\.html$/, ''), waitlist: $('cart-waitlist').checked, items: [{sku: sku, qty: 1}]})})
+      body: JSON.stringify({deposit: true, from: location.pathname.replace(/\.html$/, ''), waitlist: $('cart-waitlist').checked, items: [{sku: sku, qty: 1}],
+        src: (function(){ try { return typeof window.bfSource === 'function' ? window.bfSource() : null; } catch (e) { return null; } })()})})
       .then(function(r){ return r.json(); })
       .then(function(j){ if (j.ok && j.url) { location.href = j.url; return; } fail(j.error || 'The checkout did not open. Please try again.'); })
       .catch(function(){ fail('The checkout did not open. Please try again, or flick Watty an email at glenn@barefootfishingsafaris.com.au.'); });
@@ -454,7 +455,9 @@
         }
       } catch (e) {}
       fetch('/api/walkabout-checkout', {method:'POST', headers:{'Content-Type':'application/json'},
+        // src: where the buyer came from (assets/walkabout-source.js). It only labels the order; it never changes a price.
         body: JSON.stringify({from: location.pathname.replace(/\.html$/, ''), region: $('cart-region').value, waitlist: $('cart-waitlist').checked,
+          src: (function(){ try { return typeof window.bfSource === 'function' ? window.bfSource() : null; } catch (e) { return null; } })(),
           items: Object.keys(cart).map(function(s){ return {sku:s, qty:cart[s]}; })})})
         .then(function(r){ return r.json(); })
         .then(function(j){

@@ -48,6 +48,8 @@
 // shorts and Expedition Kits cannot be ordered ("checking stock") until the
 // Sheet is back. Rods keep selling the whole time. Nothing is ever guessed.
 
+import { orderSummary, sourceMetadata } from "./_tracking.js";
+
 const STRIPE = "https://api.stripe.com/v1";
 const ROW = ["US","CA","GB","IE","FR","DE","ES","IT","PT","NL","BE","CH","AT","DK","SE","NO","FI","IS",
   "PL","CZ","GR","JP","SG","HK","MY","ID","TH","VN","PH","KR","TW","IN","AE","ZA","BR","AR","CL","MX",
@@ -354,7 +356,26 @@ function plusReel(shop, n) {
   return n < 1 ? "" : n === 1 ? `, plus a ${w}` : `, plus ${n} ${w}s`;
 }
 
+// The thanks page asks /api/walkabout-checkout?order=<Stripe checkout id> what was bought, so the Meta pixel's
+// Purchase carries the real value and products, with the checkout id as its event id (the Stripe webhook
+// sends Meta the same sale with the same id, and Meta keeps one). Only paid Walkabout orders answer, and the
+// answer holds no name, email or address: just the value, the currency and the product ids.
+async function orderAnswer(req, res) {
+  const m = /[?&]order=(cs_(?:live|test)_[A-Za-z0-9]{10,200})(?:&|$)/.exec(String(req.url || ""));
+  res.setHeader("Cache-Control", "no-store");
+  if (!m || !process.env.STRIPE_SECRET_KEY) return res.status(404).json({ ok: false });
+  try {
+    const s = await stripe("GET", `/checkout/sessions/${m[1]}`);
+    const shopName = s.metadata && s.metadata.shop;
+    if ((shopName !== "walkabout" && shopName !== "walkabout-waitlist") || s.payment_status !== "paid") return res.status(404).json({ ok: false });
+    return res.status(200).json({ ok: true, order_id: s.id, ...orderSummary(s) });
+  } catch (e) {
+    return res.status(404).json({ ok: false });
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.method === "GET" && /[?&]order=/.test(String(req.url || ""))) return orderAnswer(req, res);
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   let shop;
   try { shop = await loadShop(host, req.headers.cookie); }
@@ -400,6 +421,8 @@ export default async function handler(req, res) {
   catch (e) { return res.status(502).json({ ok: false, error: "Could not check stock just now. Please try again." }); }
 
   const origin = `https://${host}`;
+  // Where the buyer came from (link tags, the site they came from, Meta's click id), from the page. See api/_tracking.js.
+  const source = sourceMetadata(body, req);
   const back = `${origin}${body.from === "/walkabout-early" ? "/walkabout-early" : "/walkabout"}#offer`;
 
   // Deposit to hold a rod from the next batch. No postage yet: that is sorted with the balance.
@@ -424,7 +447,7 @@ export default async function handler(req, res) {
     if (!dLines.length) return res.status(400).json({ ok: false, error: "Please choose a rod to hold." });
     const dParams = {
       mode: "payment",
-      success_url: `${origin}/walkabout-thanks?deposit=1`,
+      success_url: `${origin}/walkabout-thanks?deposit=1&order={CHECKOUT_SESSION_ID}`,
       cancel_url: back,
       phone_number_collection: { enabled: true },
       line_items: Object.assign({}, dLines.map((l) => ({
@@ -438,7 +461,9 @@ export default async function handler(req, res) {
         deposit_pct: String(w.pct),
         balance_cents: String(balance),
         barra_brain_waitlist: body.waitlist ? "yes" : "no",
+        ...source.metadata,
       },
+      client_reference_id: source.reference,
       payment_intent_data: { description: "Barefoot Walkabout deposit, next batch" },
     };
     try {
@@ -531,7 +556,7 @@ export default async function handler(req, res) {
 
   const params = {
     mode: "payment",
-    success_url: `${origin}/walkabout-thanks`,
+    success_url: `${origin}/walkabout-thanks?order={CHECKOUT_SESSION_ID}`,
     cancel_url: back,
     phone_number_collection: { enabled: true },
     shipping_address_collection: { allowed_countries: Object.assign({}, REGIONS[region]) },
@@ -546,7 +571,9 @@ export default async function handler(req, res) {
       reel_covers: String(reelCovers),
       founding: st.founding ? "yes" : "no",
       barra_brain_waitlist: body.waitlist ? "yes" : "no",
+      ...source.metadata,
     },
+    client_reference_id: source.reference,
     payment_intent_data: { description: "Barefoot Walkabout order" },
   };
   const note = rodCount > 0 ? checkoutNote(shop) : "";

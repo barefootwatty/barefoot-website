@@ -18,6 +18,8 @@
 <meta property="og:locale" content="en_AU">
 <!-- Meta Pixel: lets Facebook and Instagram ads see visits and sales on the Walkabout pages. Walkabout pages only. -->
 <script>
+/* Not loaded at all if this browser said no to the Meta pixel (privacy-policy.html, localStorage "bf-pixel-off"). */
+(function(){ var off = false; try { off = localStorage.getItem('bf-pixel-off') === '1'; } catch (e) {} if (off) return;
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -28,6 +30,7 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '2251866841589597');
 fbq('track', 'PageView');
+})();
 /* ViewContent is sent by walkabout-shop.js once the checkout has answered, with the product ids and price (data-pixel-view below). */
 </script>
 <noscript><img height="1" width="1" style="display:none" alt=""
@@ -1238,6 +1241,7 @@ document.addEventListener('click', function(e){
   box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}});
 })();
 </script>
-<script src="assets/walkabout-shop.js?v=21" defer></script>
+<script src="assets/walkabout-source.js?v=1" defer></script>
+<script src="assets/walkabout-shop.js?v=22" defer></script>
 </body>
 </html>
