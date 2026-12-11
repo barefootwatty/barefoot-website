@@ -45,6 +45,9 @@ GLOSSARY = [
     # Guarded: "you've become a land baron up there" is a real sentence, and
     # a bare rule would have mangled it.
     (r"(?<!land )\bbarons\b", "barra"), (r"(?<!land )\bbaron\b", "barra"),
+    # Added 11 Dec 2026: "barra" also comes out as "Bara" (4 pages: the show
+    # intro "bag a/of/Bagga Bara", and "the Bara classic"). Intro rule first.
+    (r"\bbag(?:ga| a| of) bara\b", "Bag a Barra"), (r"\bbara\b", "barra"),
 
     # PLACE NAMES. GW's rule (17 Aug 2026): a wrong place name is a reputation
     # killer — locals spot it instantly. The transcriber mangles them badly, so
