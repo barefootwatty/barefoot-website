@@ -57,6 +57,8 @@ Daly River
 Adelaide River
 Mary River
 Finniss River
+Palmer River
+Pioneer River
 Moyle River
 Wildman River
 Elizabeth River
