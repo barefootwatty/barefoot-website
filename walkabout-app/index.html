@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Walkabout</title>
+<meta name="description" content="Barefoot Walkabout sales app shortcut.">
+<link rel="canonical" href="https://barefootfishingsafaris.com.au/walkabout-app">
+<meta property="og:title" content="Walkabout">
+<meta property="og:image" content="https://barefootfishingsafaris.com.au/walkabout-app/icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Walkabout">
+<link rel="apple-touch-icon" href="/walkabout-app/apple-touch-icon.png">
+<link rel="icon" href="/walkabout-app/apple-touch-icon.png">
+<link rel="manifest" href="/walkabout-app/manifest.webmanifest">
+<meta name="theme-color" content="#16314E">
+<style>
+@font-face{font-family:Montserrat;src:url(/assets/fonts/montserrat.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body{margin:0;background:#16314E;color:#F6F1E7;font-family:Montserrat,-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+img{width:120px;height:120px;border-radius:26px}
+h1{font-size:22px;font-weight:700;margin:18px 0 8px}
+p{font-size:16px;line-height:1.5;margin:6px 0}
+a{color:#C97B47;font-weight:700}
+</style>
+<script>
+(function () {
+  // The Home Screen icon saved from this page opens the Walkabout sales app straight away.
+  var APP = 'https://claude.ai/artifact/AY4eoDZYRYiynyH2MMkfTV';
+  var q = new URLSearchParams(location.search);
+  if (q.get('go') === '1' || window.navigator.standalone) { location.replace(APP); return; }
+  history.replaceState(null, '', location.pathname + '?go=1');
+})();
+</script>
+</head>
+<body>
+<main>
+<img src="/walkabout-app/apple-touch-icon.png" alt="Walkabout sales app icon">
+<h1>Walkabout sales</h1>
+<p>Tap Share, then Add to Home Screen.</p>
+<p><a href="https://claude.ai/artifact/AY4eoDZYRYiynyH2MMkfTV">Open the app now</a></p>
+</main>
+</body>
+</html>
