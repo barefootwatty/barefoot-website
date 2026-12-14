@@ -63,9 +63,9 @@ async function kitSetTracking(email, track, key) {
 
 export async function run({ rows, live, kitKey, mark, setTracking = kitSetTracking }) {
   const list = waiting(rows);
-  const result = { waiting: list.length, sent: 0, skipped: 0, failed: 0, live };
+  const result = { waiting: list.length, sent: 0, skipped: 0, failed: 0, live, skipped_rows: [] };
   for (const o of list) {
-    if (!o.ok) { result.skipped++; if (live) await mark(o.row, "Not sent: tracking number or email looks wrong"); continue; }
+    if (!o.ok) { result.skipped++; result.skipped_rows.push(o.row); if (live) await mark(o.row, "Not sent: tracking number or email looks wrong"); continue; }
     if (!live) continue;
     try {
       await setTracking(o.email, o.track, kitKey);
