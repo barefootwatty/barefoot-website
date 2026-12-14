@@ -2,6 +2,8 @@
    - Asks /api/bite-time for the price right now and fills the prices on the page (the head script has already
      picked launch or full from the date, so nothing jumps unless the settings changed).
    - The Location Pack tick box updates the total.
+   - If the box is not ticked when "Get the calendar" is pressed, the Location Pack is offered once more (#bt-offer)
+     before the checkout opens. The "Add the Location Pack" link further up ticks the box and goes to the order.
    - "Get the calendar" sends {pack, src} to /api/bite-time and goes to the Stripe checkout it opens.
      src is where the visitor came from (assets/walkabout-source.js), which goes on the Stripe order.
    - Meta pixel: ViewContent once the price is known, InitiateCheckout when the button is pressed.
@@ -36,9 +38,14 @@
 
   var box = $('#bt-pack'); if (box) box.addEventListener('change', paint);
 
-  var go = $('#bt-go');
-  if (go) go.addEventListener('click', function(){
+  document.querySelectorAll('[data-bt-addpack]').forEach(function(a){
+    a.addEventListener('click', function(){ var b = $('#bt-pack'); if (b && !b.checked) { b.checked = true; paint(); } });
+  });
+
+  var go = $('#bt-go'), offer = $('#bt-offer'), offered = false;
+  function checkout(){
     if (sending) return; sending = true; go.disabled = true; err('');
+    if (offer) offer.hidden = true;
     var label = go.textContent; go.textContent = 'Opening the checkout…';
     if (price) px('track', 'InitiateCheckout', { content_ids: ids(), content_type: 'product', num_items: ids().length, value: totalCents() / 100, currency: 'AUD' });
     var src = {}; try { src = window.bfSource ? window.bfSource() : {}; } catch (e) {}
@@ -49,7 +56,20 @@
         throw new Error(j && j.error ? j.error : 'The checkout did not open. Please try again.');
       })
       .catch(function(e){ sending = false; go.disabled = false; go.textContent = label; err(e.message || 'The checkout did not open. Please try again.'); });
+  }
+  if (go) go.addEventListener('click', function(){
+    if (sending) return;
+    if (!packOn() && !offered && offer && price) {
+      offered = true; offer.hidden = false; go.style.display = 'none';
+      px('trackCustom', 'LocationPackOffer');
+      var y = $('#bt-offer-yes'); if (y) y.focus();
+      return;
+    }
+    checkout();
   });
+  var yes = $('#bt-offer-yes'), no = $('#bt-offer-no');
+  if (yes) yes.addEventListener('click', function(){ var b = $('#bt-pack'); if (b) b.checked = true; paint(); go.style.display = ''; checkout(); });
+  if (no) no.addEventListener('click', function(){ go.style.display = ''; checkout(); });
 
   // Phone video, once Watty has filmed it.
   fetch('/assets/bite-time.json', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(cfg){

@@ -12,7 +12,7 @@
 <script>(function(){var n=Date.now(),c=document.documentElement.classList;
 if(n>Date.parse('2027-01-31T23:59:59+09:30'))c.add('qy-full');
 if(n>Date.parse('2026-12-24T23:59:59+09:30'))c.add('qy-xdone');})();</script>
-<link rel="stylesheet" href="styles.css?v=47">
+<link rel="stylesheet" href="styles.css?v=48">
 <link rel="canonical" href="https://barefootfishingsafaris.com.au/bite-time-calendar">
 <meta property="og:type" content="website">
 <meta property="og:title" content="2027 Darwin Barra Bite-Time Calendar">
@@ -49,7 +49,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
  "@id": "https://barefootfishingsafaris.com.au/bite-time-calendar#calendar",
  "sku": "bite-time-calendar",
  "name": "2027 Darwin Barra Bite-Time Calendar",
- "description": "Every day of 2027 drawn as the Darwin tide runs, with every bite period and minor period shaded on it. A PDF to print and a live link that puts it in your phone's calendar.",
+ "description": "Every day of 2027 drawn as the Darwin tide runs, with every major and minor bite period shaded on it. A PDF to print and a live link that puts it in your phone's calendar.",
  "image": "https://barefootfishingsafaris.com.au/assets/img/bite-time-calendar-1600.jpg",
  "brand": {"@type": "Brand", "name": "Barefoot Fishing Safaris"},
  "offers": {"@type": "Offer", "url": "https://barefootfishingsafaris.com.au/bite-time-calendar", "priceCurrency": "AUD", "price": "19.00", "priceValidUntil": "2027-01-31", "availability": "https://schema.org/InStock"}
@@ -89,29 +89,81 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
   </div>
 </section>
 
-<!-- WHAT YOU GET: three lines. -->
+<!-- WHAT YOU GET, beside the year-at-a-glance page. -->
 <section class="cream" id="what">
   <div class="wrap">
-    <h2>What you get</h2>
-    <ul class="qylist">
-      <li>Every day of 2027 drawn as the Darwin tide runs, with every bite period and minor period shaded on it.</li>
-      <li>The neaps, building and dropping-off bands off my own tide chart, and the river time differences for the Top End.</li>
-      <li>A PDF to print and a live link that puts it in your phone&rsquo;s calendar.</li>
-    </ul>
+    <div class="splitband">
+      <div class="copy">
+        <p class="eyebrow">What you get</p>
+        <h2>The whole year, on the fridge and in your phone</h2>
+        <ul class="qylist">
+          <li>Every day of 2027 drawn as the Darwin tide runs, with every major and minor bite period shaded on it.</li>
+          <li>The neaps, building and waning bands off my own tide chart, and the whole year on one page.</li>
+          <li>The time differences for the Top End rivers and harbours, with a worked example.</li>
+          <li>A PDF to print, a live link that puts it in your phone&rsquo;s calendar, and room each month to write down what fished.</li>
+        </ul>
+      </div>
+      <div class="media">
+        <figure class="shot qyshot">
+          <picture>
+            <source type="image/avif" srcset="assets/img/bite-time-year-640.avif 640w, assets/img/bite-time-year-1000.avif 1000w, assets/img/bite-time-year-1600.avif 1407w" sizes="(max-width:900px) 100vw, 520px">
+            <img class="resp" src="assets/img/bite-time-year-1000.jpg" srcset="assets/img/bite-time-year-640.jpg 640w, assets/img/bite-time-year-1000.jpg 1000w, assets/img/bite-time-year-1600.jpg 1407w" sizes="(max-width:900px) 100vw, 520px" width="1407" height="1028" alt="The 2027 at a glance page: every day of the year coloured by tide band, neaps in blue, building in yellow and waning in copper, with the moon phases marked" loading="lazy" decoding="async">
+          </picture>
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- ONE REAL DAY, close up (straight from the calendar). The "1600" file is 1362 px wide. -->
+<!-- ONE REAL DAY, close up (straight from the calendar), beside how to read it. The "1600" file is 1362 px wide. -->
 <section id="day">
   <div class="wrap">
-    <h2>One day, close up</h2>
-    <figure class="qyday">
-      <picture>
-        <source type="image/avif" srcset="assets/img/bite-time-day-640.avif 640w, assets/img/bite-time-day-1000.avif 1000w, assets/img/bite-time-day-1600.avif 1362w" sizes="(max-width:660px) 100vw, 620px">
-        <img src="assets/img/bite-time-day-1000.jpg" srcset="assets/img/bite-time-day-640.jpg 640w, assets/img/bite-time-day-1000.jpg 1000w, assets/img/bite-time-day-1600.jpg 1362w" sizes="(max-width:660px) 100vw, 620px" width="1362" height="1140" loading="lazy" alt="Saturday 23 January 2027 from the calendar: the Darwin tide curve with two copper bite periods, two green minor periods and the dark hours shaded, and the times listed underneath">
-      </picture>
-      <figcaption>Saturday 23 January, a building day. The line is the Darwin tide. Copper is a bite period, green a minor period, sand is dark. The highs, lows and every period&rsquo;s times are written underneath.</figcaption>
-    </figure>
+    <div class="splitband flip">
+      <div class="copy">
+        <p class="eyebrow">One day, close up</p>
+        <h2>How to read a day</h2>
+        <ul class="qykey">
+          <li><i class="k-line"></i>The line is the Darwin tide, midnight to midnight.</li>
+          <li><i class="k-major"></i><span><b>Major bite period:</b> the moon overhead &#9650; or underfoot &#9660;, an hour either side.</span></li>
+          <li><i class="k-minor"></i><span><b>Minor bite period:</b> moonrise or moonset, half an hour either side.</span></li>
+          <li><i class="k-dark"></i>Sand is the dark hours.</li>
+          <li><i class="k-band"></i>The colour across the top is the tide band: blue neaps, yellow building, copper waning.</li>
+          <li><i class="k-times"></i>The highs, the lows and every bite period&rsquo;s times are written underneath.</li>
+        </ul>
+      </div>
+      <div class="media">
+        <figure class="shot qyshot">
+          <picture>
+            <source type="image/avif" srcset="assets/img/bite-time-day-640.avif 640w, assets/img/bite-time-day-1000.avif 1000w, assets/img/bite-time-day-1600.avif 1362w" sizes="(max-width:900px) 100vw, 520px">
+            <img class="resp" src="assets/img/bite-time-day-1000.jpg" srcset="assets/img/bite-time-day-640.jpg 640w, assets/img/bite-time-day-1000.jpg 1000w, assets/img/bite-time-day-1600.jpg 1362w" sizes="(max-width:900px) 100vw, 520px" width="1362" height="1140" alt="Saturday 23 January 2027 from the calendar: the Darwin tide curve with two copper major bite periods, two green minor bite periods and the dark hours shaded, and the times listed underneath" loading="lazy" decoding="async">
+          </picture>
+          <figcaption>Saturday 23 January, a building day.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WATTY'S WORDS, from the G'day page of the calendar. -->
+<section class="navy">
+  <div class="wrap">
+    <div class="splitband">
+      <div class="copy">
+        <p class="eyebrow">From Watty</p>
+        <h2>Be fishing when it&rsquo;s on</h2>
+        <p>In the salt, the tide is the number one factor. The moon and the water temperature play the next part, and water clarity comes after that. The fresh is much the same, except there the moon counts for more and the tide for less.</p>
+        <p>The bite periods are when the fish get more active, and that happens at different times in different spots. The idea is simple: be fishing when it&rsquo;s on. That&rsquo;s the extra chance you&rsquo;d miss having a nap, running up and down the river or giving up early.</p>
+        <p class="qysig">Watty &middot; guiding the Top End since 2011</p>
+      </div>
+      <div class="media">
+        <figure class="shot">
+          <picture>
+            <source type="image/avif" srcset="assets/img/watty-guide-640.avif 640w, assets/img/watty-guide-1000.avif 1000w, assets/img/watty-guide-1600.avif 1600w" sizes="(max-width:900px) 100vw, 520px">
+            <img class="resp" src="assets/img/watty-guide-1000.jpg" srcset="assets/img/watty-guide-640.jpg 640w, assets/img/watty-guide-1000.jpg 1000w, assets/img/watty-guide-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 520px" width="1600" height="900" alt="Watty in his straw hat grinning behind a big golden barramundi" loading="lazy" decoding="async">
+          </picture>
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -125,6 +177,33 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
   </div>
 </section>
 
+<!-- THE LOCATION PACK, the add-on, shown before the checkout. The link ticks the box in the order (assets/bite-time.js). -->
+<section class="cream" id="pack">
+  <div class="wrap">
+    <div class="splitband flip">
+      <div class="copy">
+        <p class="eyebrow">The Location Pack &middot; add it for <span data-bt-pack>$7</span></p>
+        <h2>Fishing Shady Camp, the Daly or the South Alligator?</h2>
+        <p>The Location Pack is the same calendar redrawn for each of those three spots, so there&rsquo;s no adding up at the ramp.</p>
+        <ul class="qylist">
+          <li>Three more full calendars: Shady Camp, the Daly and the South Alligator.</li>
+          <li>The tide times moved by the NT Government&rsquo;s figures, and the sun and moon worked out for each spot.</li>
+          <li>Each one with its own live link for your phone.</li>
+        </ul>
+        <p><a class="qyadd" href="#buy" data-bt-addpack>Add the Location Pack to my order &darr;</a></p>
+      </div>
+      <div class="media">
+        <figure class="shot qyshot">
+          <picture>
+            <source type="image/avif" srcset="assets/img/bite-time-pack-640.avif 640w, assets/img/bite-time-pack-1000.avif 1000w, assets/img/bite-time-pack-1600.avif 1600w" sizes="(max-width:900px) 100vw, 520px">
+            <img class="resp" src="assets/img/bite-time-pack-1000.jpg" srcset="assets/img/bite-time-pack-640.jpg 640w, assets/img/bite-time-pack-1000.jpg 1000w, assets/img/bite-time-pack-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 520px" width="1600" height="1040" alt="The three Location Pack calendars: Shady Camp, the Daly River and the South Alligator, each with an aerial river cover" loading="lazy" decoding="async">
+          </picture>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- THREE QUICK QUESTIONS. -->
 <section id="questions">
   <div class="wrap" style="max-width:760px">
@@ -132,7 +211,8 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
     <h3>Is it only for Darwin?</h3>
     <p>It&rsquo;s drawn on the Darwin tide, and one page has the NT Government&rsquo;s time differences for the Top End rivers and harbours. Tick the Location Pack and you also get it redrawn for Shady Camp, the Daly and the South Alligator, with the times already moved.</p>
     <h3>Will it tell me when the fish are biting?</h3>
-    <p>No, and nothing can. There&rsquo;s no guarantees in fishing. It shows you where the moon sits on every day&rsquo;s tide, so you can pick your days and times. The rest is up to you.</p>
+    <p>Nothing can promise that, and there&rsquo;s no guarantees in fishing. What it does is the job any solunar bite-time table does. For thousands of years people have used the moon as a sign of when fish and animals get more active. Māori fishers kept a moon calendar, the maramataka, that marked the good fishing nights. Here in the Top End, Yolngu people of East Arnhem Land teach how the moon fills and empties the tides as it rises, sets and passes overhead.</p>
+    <p>In 1926 an American angler, John Alden Knight, pulled the old moon lore together into the solunar theory: major periods when the moon is overhead or underfoot, minor periods at moonrise and moonset. This calendar puts those periods on every day&rsquo;s Darwin tide, so you can be on the water when it&rsquo;s on. The rest is up to you.</p>
     <h3>What if it&rsquo;s not for me?</h3>
     <p>Email me within 30 days and you get your money back.</p>
   </div>
@@ -151,6 +231,13 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       </label>
       <div class="total"><span>Total</span><span data-bt-total><span class="qy-l">$19</span><span class="qy-f">$27</span></span></div>
       <button type="button" class="btn btn-hero" id="bt-go">Get the calendar</button>
+      <!-- The second ask: shown once, only if the box is not ticked when the button is pressed (assets/bite-time.js). -->
+      <div class="offer" id="bt-offer" hidden>
+        <b>Fishing the rivers too?</b>
+        <p>Add the Location Pack for <span data-bt-pack>$7</span>: Shady Camp, the Daly and the South Alligator, with the times already moved.</p>
+        <button type="button" class="btn btn-hero" id="bt-offer-yes">Yes, add the Location Pack</button>
+        <button type="button" class="nothanks" id="bt-offer-no">No thanks, just the calendar</button>
+      </div>
       <p class="err" id="bt-err" hidden></p>
       <p class="fine">Secure checkout with Stripe. Prices in AUD, GST included. It downloads straight after you pay, and the link comes to your email too.</p>
     </div>
@@ -181,6 +268,6 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
 </div>
 
 <script src="assets/walkabout-source.js?v=1" defer></script>
-<script src="assets/bite-time.js?v=1" defer></script>
+<script src="assets/bite-time.js?v=2" defer></script>
 </body>
 </html>
