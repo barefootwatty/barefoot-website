@@ -21,13 +21,21 @@ img{width:120px;height:120px;border-radius:26px}
 h1{font-size:22px;font-weight:700;margin:18px 0 8px}
 p{font-size:16px;line-height:1.5;margin:6px 0}
 a{color:#C97B47;font-weight:700}
+.btn{display:inline-block;margin-top:10px;padding:14px 26px;border-radius:999px;background:#C97B47;color:#16314E;text-decoration:none}
+.open{display:none}
+.webapp .setup{display:none}
+.webapp .open{display:block}
 </style>
 <script>
 (function () {
-  // The Home Screen icon saved from this page opens the Walkabout sales app straight away.
+  // Saved to the Home Screen, this page opens the Walkabout sales app.
+  // In a normal Safari tab the saved link carries ?go=1 and goes straight on (Safari is signed in to Claude).
+  // Opened as a Home Screen web app (iOS may save it that way), it shows one button that opens Safari.
   var APP = 'https://claude.ai/artifact/AY4eoDZYRYiynyH2MMkfTV';
+  var standalone = window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var q = new URLSearchParams(location.search);
-  if (q.get('go') === '1' || window.navigator.standalone) { location.replace(APP); return; }
+  if (standalone) { document.documentElement.className = 'webapp'; return; }
+  if (q.get('go') === '1') { location.replace(APP); return; }
   history.replaceState(null, '', location.pathname + '?go=1');
 })();
 </script>
@@ -36,8 +44,9 @@ a{color:#C97B47;font-weight:700}
 <main>
 <img src="/walkabout-app/apple-touch-icon.png" alt="Walkabout sales app icon">
 <h1>Walkabout sales</h1>
-<p>Tap Share, then Add to Home Screen.</p>
-<p><a href="https://claude.ai/artifact/AY4eoDZYRYiynyH2MMkfTV">Open the app now</a></p>
+<p class="setup">Tap Share, then Add to Home Screen.</p>
+<p class="setup"><a href="https://claude.ai/artifact/AY4eoDZYRYiynyH2MMkfTV">Open the app now</a></p>
+<p class="open"><a class="btn" href="https://claude.ai/artifact/AY4eoDZYRYiynyH2MMkfTV" target="_blank" rel="noopener">Open Walkabout sales</a></p>
 </main>
 </body>
 </html>
