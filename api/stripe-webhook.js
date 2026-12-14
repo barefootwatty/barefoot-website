@@ -24,14 +24,29 @@
 // Manifest). A step whose settings are missing is skipped and shown as "not set up" in the Sheet.
 //
 // Health check: GET /api/stripe-webhook shows which settings are present (never their values).
+//
+// BITE-TIME CALENDAR orders (metadata.shop = "bitetime", made by api/bite-time.js) take their own path, and the
+// Walkabout steps above never see them:
+//   1. Meta: the same Purchase event, named "Bite-Time Calendar", with the ids bite-time-calendar and
+//      bite-time-location-pack.
+//   2. Kit: the buyer gets the custom field "bite-time_link" (their own thank-you page link, with the downloads)
+//      and the tag "Bite-Time Calendar buyer", plus "Bite-Time Location Pack buyer" if they ticked the pack.
+//      Kit's delivery email reads that field. The field is set before the tags, so the email never goes out
+//      without the link.
+//   3. Sheet: one row on the "Bite-Time" tab of the same sales log (never the Orders tab), once per order.
+//   It also uses BITETIME_SECRET (see api/bite-time.js) to make the buyer's links.
 
 import crypto from "node:crypto";
 import { orderSummary, readTouch } from "./_tracking.js";
+import { links as biteTimeLinks } from "./bite-time.js";
 
 const PIXEL_ID = process.env.META_PIXEL_ID || "2251866841589597";
 const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v25.0"}`;
 const KIT = "https://api.kit.com/v4";
 const KIT_BUYER_TAG = process.env.KIT_BUYER_TAG_ID || "26478287"; // "Walkabout buyer"
+const KIT_BT_TAG = "27380893";      // "Bite-Time Calendar buyer"
+const KIT_BT_PACK_TAG = "27380894"; // "Bite-Time Location Pack buyer"
+const KIT_BT_FIELD = "bite-time_link";
 const SITE = "https://barefootfishingsafaris.com.au";
 const TOLERANCE_S = 300;
 
@@ -94,19 +109,26 @@ export function metaEvent(s, nowS = Math.floor(Date.now() / 1000)) {
   if (m.ua) user.client_user_agent = m.ua;
   if (m.fbc) user.fbc = m.fbc;
   if (m.fbp) user.fbp = m.fbp;
-  const custom = { currency: sum.currency, value: sum.value, order_id: s.id, content_name: "Walkabout" };
-  if (sum.content_ids.length) Object.assign(custom, { content_ids: sum.content_ids, contents: sum.contents, content_type: "product", num_items: sum.num_items });
+  const bt = m.shop === "bitetime";
+  const custom = { currency: sum.currency, value: sum.value, order_id: s.id, content_name: bt ? "Bite-Time Calendar" : "Walkabout" };
+  if (bt) {
+    const ids = biteTimeIds(m);
+    Object.assign(custom, { content_ids: ids, contents: ids.map((id) => ({ id, quantity: 1 })), content_type: "product", num_items: ids.length });
+  } else if (sum.content_ids.length) Object.assign(custom, { content_ids: sum.content_ids, contents: sum.contents, content_type: "product", num_items: sum.num_items });
   return {
     event_name: sum.kind === "deposit" ? "Lead" : "Purchase",
     // Meta refuses events more than 7 days old; a late Stripe retry is sent with "now" instead.
     event_time: Math.max(Number(s.created) || nowS, nowS - 6 * 86400),
     event_id: s.id,
     action_source: "website",
-    event_source_url: `${SITE}/walkabout-thanks`,
+    event_source_url: `${SITE}/${bt ? "bite-time-thanks" : "walkabout-thanks"}`,
     user_data: user,
     custom_data: custom,
   };
 }
+
+export const biteTimePack = (m) => /(^|,)pack:/.test(String((m || {}).items || ""));
+export const biteTimeIds = (m) => (biteTimePack(m) ? ["bite-time-calendar", "bite-time-location-pack"] : ["bite-time-calendar"]);
 
 async function toMeta(s) {
   if ((s.metadata || {}).meta === "no") return "opted out";
@@ -141,6 +163,84 @@ async function toKit(s) {
   if (!r.ok || !id) throw new Error(`kit-subscriber-${r.status}`);
   r = await kit(`/tags/${encodeURIComponent(KIT_BUYER_TAG)}/subscribers/${id}`, {});
   if (!r.ok) throw new Error(`kit-tag-${r.status}`);
+  return "yes";
+}
+
+// ---------- 2b. Kit for a Bite-Time order: link field first, then the tags ----------
+export function biteTimeKitSubscriber(s, cfg, secret) {
+  const cd = s.customer_details || {};
+  const L = biteTimeLinks(secret, s.id, biteTimePack(s.metadata), cfg);
+  return {
+    body: { email_address: norm(cd.email), first_name: String(cd.name || "").trim().split(/\s+/)[0] || null, fields: { [KIT_BT_FIELD]: L.page } },
+    tags: biteTimePack(s.metadata) ? [KIT_BT_TAG, KIT_BT_PACK_TAG] : [KIT_BT_TAG],
+  };
+}
+// The settings come from the site that took the order (as in api/bite-time.js), then the live site.
+async function biteTimeCfg(host) {
+  for (const h of [host && `https://${host}`, SITE].filter(Boolean)) {
+    const r = await fetch(`${h}/assets/bite-time.json`, { cache: "no-store" }).catch(() => null);
+    if (r && r.ok) { try { return await r.json(); } catch (e) {} }
+  }
+  throw new Error("bite-time-settings");
+}
+async function toKitBiteTime(s, cfg) {
+  const key = process.env.KIT_API_KEY;
+  if (!key) return "not set up";
+  const secret = process.env.BITETIME_SECRET;
+  if (!secret) throw new Error("no-bitetime-secret");
+  const sub = biteTimeKitSubscriber(s, cfg, secret);
+  if (!sub.body.email_address) return "no email";
+  const kit = (method, path, body) => fetch(`${KIT}${path}`, {
+    method, headers: { "X-Kit-Api-Key": key, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  let r = await kit("POST", "/subscribers", sub.body);
+  let j = await r.json().catch(() => ({}));
+  const id = j.subscriber && j.subscriber.id;
+  if (!r.ok || !id) throw new Error(`kit-subscriber-${r.status}`);
+  // "Create" leaves an existing subscriber's fields alone, so the link is written again on its own.
+  r = await kit("PUT", `/subscribers/${id}`, { fields: sub.body.fields });
+  if (!r.ok) throw new Error(`kit-field-${r.status}`);
+  for (const tag of sub.tags) {
+    r = await kit("POST", `/tags/${tag}/subscribers/${id}`, {});
+    if (!r.ok) throw new Error(`kit-tag-${r.status}`);
+  }
+  return sub.tags.length > 1 ? "yes, both tags" : "yes";
+}
+
+// ---------- 3b. Sales log Sheet, Bite-Time tab ----------
+// Columns: Date, Time (Darwin), Stripe order, Name, Email, State, Country, What, Calendar, Location Pack,
+// Price (launch or full), Paid $, First came from, Last came from, Meta ad click, Sent to Meta, Kit.
+export const BITE_TIME_TAB = "Bite-Time";
+export function biteTimeRow(s, status) {
+  const m = s.metadata || {};
+  const cd = s.customer_details || {};
+  const addr = cd.address || {};
+  const pack = biteTimePack(m);
+  const at = new Date(((Number(s.created) || Date.now() / 1000) + 9.5 * 3600) * 1000).toISOString();
+  const metaClick = readTouch(m.src_first).fb === "1" || readTouch(m.src_last).fb === "1" || !!m.fbc;
+  const row = [
+    at.slice(0, 10), at.slice(11, 16), s.id, cd.name || "", cd.email || "", addr.state || "", addr.country || "",
+    pack ? "Calendar + Location Pack" : "Calendar", 1, pack ? 1 : 0, m.price || "", dollars(s.amount_total),
+    cameFrom(m.src_first), cameFrom(m.src_last), metaClick ? "yes" : "no", status.meta, status.kit,
+  ];
+  return row.map((v) => (typeof v === "string" ? v.replace(/^[=+\-@]/, "'$&") : v));
+}
+async function toSheetBiteTime(s, status, vercelNote) {
+  const id = process.env.SALES_LOG_SHEET_ID;
+  if (!id) return "not set up";
+  const token = await googleWriter(vercelNote);
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values`;
+  const auth = { Authorization: `Bearer ${token}` };
+  let r = await fetch(`${base}/${encodeURIComponent(`${BITE_TIME_TAB}!C:C`)}`, { headers: auth });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`sheet-read-${r.status}`);
+  if ((j.values || []).some((row) => row[0] === s.id)) return "already there";
+  r = await fetch(`${base}/${encodeURIComponent(`${BITE_TIME_TAB}!A1`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+    method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth),
+    body: JSON.stringify({ values: [biteTimeRow(s, status)] }),
+  });
+  if (!r.ok) throw new Error(`sheet-append-${r.status}`);
   return "yes";
 }
 
@@ -304,7 +404,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, settings: {
       stripe_signing_secret: has("STRIPE_WEBHOOK_SECRET"), stripe_key: has("STRIPE_SECRET_KEY"), meta: has("META_CAPI_TOKEN"),
       meta_test_mode: has("META_TEST_EVENT_CODE"), kit: has("KIT_API_KEY"), sales_log: has("SALES_LOG_SHEET_ID"),
-      google: has("GOOGLE_WORKLOAD_PROVIDER") && has("GOOGLE_STOCK_READER") } });
+      google: has("GOOGLE_WORKLOAD_PROVIDER") && has("GOOGLE_STOCK_READER"), bite_time: has("BITETIME_SECRET") } });
   }
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ ok: false }); }
 
@@ -319,6 +419,19 @@ export default async function handler(req, res) {
   let s = event && event.data && event.data.object;
   if (!paidTypes.includes(event.type) || !s || s.object !== "checkout.session") return res.status(200).json({ ok: true, ignored: event.type });
   const shopName = s.metadata && s.metadata.shop;
+  if (shopName === "bitetime") {
+    if (s.payment_status !== "paid") return res.status(200).json({ ok: true, ignored: "not paid yet" });
+    const vnote = req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
+    const cfg = await settle(biteTimeCfg(req.headers.host));
+    const [meta, kit] = await Promise.all([settle(toMeta(s)), cfg.ok ? settle(toKitBiteTime(s, cfg.value)) : Promise.resolve(cfg)]);
+    const sheet = await settle(toSheetBiteTime(s, { meta: meta.value, kit: kit.value }, vnote));
+    const result = { shop: "bitetime", meta: meta.value, kit: kit.value, sheet: sheet.value };
+    if (!meta.ok || !kit.ok || !sheet.ok) {
+      console.error("stripe-webhook bitetime", s.id.slice(-6), JSON.stringify(result));
+      return res.status(500).json({ ok: false, ...result });
+    }
+    return res.status(200).json({ ok: true, ...result });
+  }
   if ((shopName !== "walkabout" && shopName !== "walkabout-waitlist") || s.payment_status !== "paid") {
     return res.status(200).json({ ok: true, ignored: "not a paid Walkabout order" });
   }

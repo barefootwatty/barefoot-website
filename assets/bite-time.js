@@ -1,0 +1,71 @@
+/* The 2027 Bite-Time Calendar page (/bite-time-calendar).
+   - Asks /api/bite-time for the price right now and fills the prices on the page (the head script has already
+     picked launch or full from the date, so nothing jumps unless the settings changed).
+   - The Location Pack tick box updates the total.
+   - "Get the calendar" sends {pack, src} to /api/bite-time and goes to the Stripe checkout it opens.
+     src is where the visitor came from (assets/walkabout-source.js), which goes on the Stripe order.
+   - Meta pixel: ViewContent once the price is known, InitiateCheckout when the button is pressed.
+   - Watty's phone video: shown only when video_youtube_id is set in assets/bite-time.json. */
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var price = null, sending = false;
+  function money(c){ return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); }
+  function px(){ try { if (window.fbq) fbq.apply(null, arguments); } catch (e) {} }
+  function packOn(){ var b = $('#bt-pack'); return !!(b && b.checked); }
+  function totalCents(){ return price ? price.calendar + (packOn() ? price.pack : 0) : 0; }
+  function ids(){ return packOn() ? ['bite-time-calendar', 'bite-time-location-pack'] : ['bite-time-calendar']; }
+
+  function paint(){
+    if (!price) return;
+    document.documentElement.classList.toggle('qy-full', !price.launch);
+    document.querySelectorAll('.qy-l').forEach(function(el){ if (price.launch) el.textContent = money(price.calendar); });
+    document.querySelectorAll('.qy-f').forEach(function(el){ el.textContent = money(price.full); });
+    document.querySelectorAll('[data-bt-pack]').forEach(function(el){ el.textContent = money(price.pack); });
+    var t = $('[data-bt-total]'); if (t) t.textContent = money(totalCents());
+  }
+
+  function err(msg){ var e = $('#bt-err'); if (!e) return; e.textContent = msg || ''; e.hidden = !msg; }
+
+  fetch('/api/bite-time', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || !j.ok) return;
+    price = j.price; paint();
+    if (j.open === false) { var b = $('#bt-go'); if (b) b.disabled = true; err(j.message || 'Sales are paused for a moment.'); }
+    if (document.body.hasAttribute('data-pixel-view'))
+      px('track', 'ViewContent', { content_ids: ['bite-time-calendar'], content_type: 'product', content_name: 'Bite-Time Calendar', value: price.calendar / 100, currency: 'AUD' });
+  }).catch(function(){});
+
+  var box = $('#bt-pack'); if (box) box.addEventListener('change', paint);
+
+  var go = $('#bt-go');
+  if (go) go.addEventListener('click', function(){
+    if (sending) return; sending = true; go.disabled = true; err('');
+    var label = go.textContent; go.textContent = 'Opening the checkout…';
+    if (price) px('track', 'InitiateCheckout', { content_ids: ids(), content_type: 'product', num_items: ids().length, value: totalCents() / 100, currency: 'AUD' });
+    var src = {}; try { src = window.bfSource ? window.bfSource() : {}; } catch (e) {}
+    fetch('/api/bite-time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: packOn(), src: src }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j && j.ok && j.url) { location.href = j.url; return; }
+        throw new Error(j && j.error ? j.error : 'The checkout did not open. Please try again.');
+      })
+      .catch(function(e){ sending = false; go.disabled = false; go.textContent = label; err(e.message || 'The checkout did not open. Please try again.'); });
+  });
+
+  // Phone video, once Watty has filmed it.
+  fetch('/assets/bite-time.json', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(cfg){
+    var id = cfg && cfg.video_youtube_id; if (!id || !/^[\w-]{6,20}$/.test(id)) return;
+    var sec = $('#video'), f = $('#bt-video'); if (!sec || !f) return;
+    var img = document.createElement('img');
+    img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; img.alt = 'Watty showing the Bite-Time Calendar on his phone'; img.loading = 'lazy';
+    f.insertBefore(img, f.firstChild); sec.hidden = false;
+    function play(){
+      if (f.querySelector('iframe')) return;
+      var ifr = document.createElement('iframe');
+      ifr.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
+      ifr.allow = 'autoplay; encrypted-media; picture-in-picture'; ifr.allowFullscreen = true; ifr.title = 'Watty on the Bite-Time Calendar';
+      f.appendChild(ifr);
+    }
+    f.addEventListener('click', play);
+    f.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+  }).catch(function(){});
+})();

@@ -1162,3 +1162,63 @@ figure.kitlead{margin:0}
     linear-gradient(180deg,rgba(22,49,78,.74) 0,rgba(22,49,78,.74) 104px,rgba(22,49,78,0) 170px),
     linear-gradient(100deg,rgba(22,49,78,.93) 0%,rgba(22,49,78,.86) 40%,rgba(22,49,78,.68) 100%)}
 }
+
+/* ---------- Quick-yes product page (first used by /bite-time-calendar, Dec 2026) ----------
+   .qyhero: the top screen. Copy and price on the left, the product picture on the right; stacks on phones
+   with the picture under the button. .qybuy: the on-page checkout card with an add-on tick box.
+   .qyprice: big price with a small note. Timed prices use .qy-l (launch) / .qy-f (full) and the class
+   qy-full on <html>, set by a one-line script in the page head, so the right price shows with no flash. */
+.qyhero{background:linear-gradient(180deg,#16314E,#1d3f63);color:var(--cream);padding:34px 0 40px}
+.qyhero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:2.4rem;align-items:center}
+.qyhero .eyebrow{color:var(--copper)}
+.qyhero h1{color:#fff;margin:.3rem 0 .7rem;max-width:20ch;font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.08}
+.qyhero .lead{color:#e9e1d3;max-width:44ch;margin:0 0 1.1rem}
+.qyhero .xmas{color:var(--dune);font-size:.95rem;margin:0 0 1.2rem}
+.qyhero picture img{display:block;width:100%;height:auto;border-radius:var(--radius)}
+.qyprice{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap;margin:0 0 1rem}
+.qyprice b{font-family:'Montserrat';font-weight:800;font-size:2.6rem;line-height:1;color:#fff}
+.qyprice s{color:var(--dune);font-family:'Montserrat';font-weight:700;font-size:1.1rem}
+.qyprice small{color:var(--dune);font-size:.9rem}
+.qyhero .btn{font-size:.82rem}
+.qyfine{font-size:.85rem;color:var(--dune);margin:.9rem 0 0}
+.qy-f{display:none} .qy-full .qy-l{display:none} .qy-full .qy-f{display:inline}
+.qy-full [data-qy-launch]{display:none}
+.qy-xdone [data-qy-xmas]{display:none} [data-qy-after-xmas]{display:none} .qy-xdone [data-qy-after-xmas]{display:block}
+.qylist{list-style:none;padding:0;margin:0;display:grid;gap:1rem;max-width:760px}
+.qylist li{background:var(--white);border:1px solid var(--dune);border-radius:var(--radius);padding:16px 20px 16px 54px;position:relative;box-shadow:var(--shadow)}
+.qylist li:before{content:'';position:absolute;left:20px;top:20px;width:18px;height:18px;border-radius:50%;background:var(--copper)}
+.qyday{max-width:620px;margin:0 auto}
+.qyday img{display:block;width:100%;height:auto;border-radius:var(--radius);box-shadow:var(--shadow);background:#fff}
+.qyday figcaption{color:var(--slate);font-size:.95rem;margin-top:.8rem}
+.qybuy{max-width:560px;margin:0 auto;background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px 26px 22px;color:var(--charcoal)}
+.qybuy h3{margin:0 0 .2rem;color:var(--navy)}
+.qybuy .row{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;padding:.8rem 0;border-bottom:1px solid var(--dune)}
+.qybuy .row b{font-family:'Montserrat';font-weight:800;color:var(--navy);white-space:nowrap}
+.qybuy label.add{display:flex;gap:.8rem;align-items:flex-start;background:var(--cream);border:2px solid var(--dune);border-radius:var(--radius);padding:14px 16px;margin:1rem 0;cursor:pointer}
+.qybuy label.add input{width:22px;height:22px;margin-top:2px;accent-color:var(--navy);flex:none}
+.qybuy label.add span{flex:1}
+.qybuy label.add small{display:block;color:var(--slate);font-size:.88rem;margin-top:.2rem}
+.qybuy .total{display:flex;justify-content:space-between;font-family:'Montserrat';font-weight:800;color:var(--navy);font-size:1.15rem;margin:.6rem 0 1rem}
+.qybuy .btn{width:100%;text-align:center;font-size:.82rem;border:0;cursor:pointer}
+.qybuy .btn[disabled]{opacity:.6;cursor:wait}
+.qybuy .err{color:#9b2c1f;font-size:.92rem;margin:.6rem 0 0}
+.qybuy .fine{color:var(--slate);font-size:.85rem;margin:.8rem 0 0;text-align:center}
+.qybar{display:none}
+.qycredit{font-size:.78rem;color:rgba(246,241,231,.7);max-width:900px;margin:1rem 0 0;line-height:1.5}
+.dlgrid{display:grid;gap:1rem;max-width:720px;margin:0 auto}
+.dlcard{background:var(--white);border:1px solid var(--dune);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
+.dlcard h3{margin:0 0 .3rem}
+.dlcard p{color:var(--slate);margin:.2rem 0 .8rem;font-size:.95rem}
+.dlcard .btns{display:flex;flex-wrap:wrap;gap:.6rem}
+.dlcard .btn{font-size:.7rem;padding:1em 1.6em}
+@media (max-width:860px){
+  .qyhero{padding:22px 0 30px}
+  .qyhero .wrap{grid-template-columns:1fr;gap:1.2rem}
+  .qyhero picture{order:2}
+  .qyprice b{font-size:2.2rem}
+  .qybar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(22,49,78,.96);padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:.8rem;align-items:center;justify-content:space-between}
+  .qybar b{font-family:'Montserrat';font-weight:800;color:#fff;font-size:1.2rem}
+  .qybar .btn{font-size:.72rem;padding:1em 1.6em}
+  body.has-qybar{padding-bottom:70px}
+}
+.videoframe.square.tall{aspect-ratio:9/16;max-width:360px}

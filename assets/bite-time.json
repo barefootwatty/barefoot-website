@@ -1,0 +1,21 @@
+{
+  "_read_me": "Settings for the 2027 Bite-Time Calendar page (/bite-time-calendar) and its checkout (api/bite-time.js). Prices are in cents, AUD, GST included. The checkout reads this file, never the browser, so a price typed here is the price charged. The launch price stops by itself at launch_ends: no one has to do anything on the day.",
+  "open": true,
+  "closed_message": "The Bite-Time Calendar checkout is closed for a moment. Please try again shortly.",
+  "calendar": {
+    "name": "2027 Darwin Barra Bite-Time Calendar",
+    "launch_price": 1900,
+    "price": 2700,
+    "launch_ends": "2027-01-31T23:59:59+09:30"
+  },
+  "pack": {
+    "name": "Location Pack",
+    "price": 700,
+    "places": ["shady", "daly", "salligator"],
+    "place_names": { "shady": "Shady Camp", "daly": "the Daly", "salligator": "the South Alligator" }
+  },
+  "christmas_until": "2026-12-24T23:59:59+09:30",
+  "refund_days": 30,
+  "checkout_note": "Your calendar downloads straight after you pay, and the link comes to your email too. Not happy within 30 days? Email Watty and you get your money back.",
+  "video_youtube_id": ""
+}

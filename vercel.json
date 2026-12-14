@@ -3,12 +3,25 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "crons": [
-    { "path": "/api/walkabout-shipped", "schedule": "30 8 * * *" }
+    {
+      "path": "/api/walkabout-shipped",
+      "schedule": "30 8 * * *"
+    }
   ],
   "functions": {
-    "api/availability.js": { "includeFiles": "assets/availability.json" }
+    "api/availability.js": {
+      "includeFiles": "assets/availability.json"
+    },
+    "api/bite-time.js": {
+      "includeFiles": "private/bite-time/**"
+    }
   },
   "redirects": [
+    {
+      "source": "/private/:path*",
+      "destination": "/404",
+      "permanent": false
+    },
     {
       "source": "/",
       "has": [
@@ -440,6 +453,17 @@
       "source": "/resource_redirect/:path*",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/r/bt/:where",
+      "destination": "/bite-time-calendar?utm_source=:where&utm_medium=organic&utm_campaign=bite-time",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/bite-time/:o/:p/:k/:f",
+      "destination": "/api/bite-time?o=:o&p=:p&k=:k&f=:f"
     }
   ]
 }

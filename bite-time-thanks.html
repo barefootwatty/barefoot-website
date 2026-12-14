@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Bite-Time Calendar | Barefoot Fishing Safaris</title>
+<meta name="description" content="Download your 2027 Darwin Barra Bite-Time Calendar and add it to your phone.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="assets/fish-icon.png">
+<link rel="stylesheet" href="styles.css?v=47">
+<link rel="canonical" href="https://barefootfishingsafaris.com.au/bite-time-thanks">
+<meta property="og:title" content="Your Bite-Time Calendar">
+<meta property="og:image" content="https://barefootfishingsafaris.com.au/assets/img/bite-time-calendar-1600.jpg">
+<!-- Meta Pixel. Purchase is sent once, below, only when the buyer has just come back from Stripe. -->
+<script>
+/* Not loaded at all if this browser said no to the Meta pixel (privacy-policy.html, localStorage "bf-pixel-off"). */
+(function(){ var off = false; try { off = localStorage.getItem('bf-pixel-off') === '1'; } catch (e) {} if (off) return;
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2251866841589597');
+fbq('track', 'PageView');
+})();
+</script>
+<!-- End Meta Pixel -->
+</head>
+<body>
+
+<header class="site">
+  <nav class="nav">
+    <a href="/"><img src="assets/logo-white.png" alt="Barefoot Fishing Safaris"></a>
+  </nav>
+</header>
+
+<section class="subhero">
+  <div class="wrap">
+    <p class="eyebrow">2027 Darwin Barra Bite-Time Calendar</p>
+    <h1 id="bt-h1">Thanks. Here&rsquo;s your calendar.</h1>
+  </div>
+</section>
+
+<section class="cream">
+  <div class="wrap">
+    <p id="bt-wait" style="text-align:center">Getting your downloads ready&hellip;</p>
+    <p id="bt-fail" style="text-align:center" hidden></p>
+    <div class="dlgrid" id="bt-files" hidden>
+      <div class="dlcard">
+        <h3>The calendar to print</h3>
+        <p>A4, 30 pages. Prints fine on a home printer.</p>
+        <div class="btns"><a class="btn btn-hero" id="bt-pdf" href="#">Download the PDF</a></div>
+      </div>
+      <div class="dlcard">
+        <h3>Put it in your phone</h3>
+        <p>Adds every bite period to your phone&rsquo;s calendar. It&rsquo;s a live link, so if I ever fix anything, your phone gets it by itself.</p>
+        <div class="btns" data-feed="darwin"></div>
+      </div>
+      <div id="bt-pack"></div>
+      <p style="color:var(--slate);font-size:.92rem;text-align:center;margin-top:.5rem">These links come to your email too, so you can open them on any device. Not happy within 30 days? Email <a href="mailto:glenn@barefootfishingsafaris.com.au">glenn@barefootfishingsafaris.com.au</a> and you get your money back.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <p class="qycredit">Tide predictions &copy; Commonwealth of Australia 2026, Bureau of Meteorology. This product is based on Bureau of Meteorology information that has subsequently been modified. The Bureau does not necessarily support or endorse, or have any connection with, the product. A planner, not for navigation.</p>
+    <div class="foot-note">
+      <span>&copy; <span class="copyyear">2026</span><script>document.currentScript.previousSibling.textContent=new Date().getFullYear()</script> Barefoot Fishing Safaris · Coolalinga, Northern Territory · <a href="privacy-policy.html" style="color:inherit">Privacy</a></span>
+      <span>Fish with Watty · 0417 272 871</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* Stripe sends the buyer here with ?order=<checkout id>; the delivery email links here with ?o=&p=&k= (signed).
+   /api/bite-time checks either one and gives back this buyer's own links. Purchase goes to Meta only on the
+   ?order= visit, once per browser, with the checkout id as the event id: the Stripe webhook tells Meta about
+   the same sale with the same id and Meta keeps one. */
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var q = new URLSearchParams(location.search);
+  var order = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(q.get('order') || '') ? q.get('order') : '';
+  var api = order ? '/api/bite-time?order=' + encodeURIComponent(order)
+    : '/api/bite-time?o=' + encodeURIComponent(q.get('o') || '') + '&p=' + encodeURIComponent(q.get('p') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
+
+  function fail(msg){ $('#bt-wait').hidden = true; var f = $('#bt-fail'); f.hidden = false; f.textContent = msg; }
+  function btn(href, text, cls){ var a = document.createElement('a'); a.className = 'btn ' + (cls || 'btn-primary'); a.href = href; a.textContent = text; return a; }
+  function feedButtons(box, url, name, quiet){
+    var web = url.replace(/^https:/, 'webcal:');
+    box.appendChild(btn(web, 'iPhone or Mac', quiet ? 'btn-primary' : 'btn-hero'));
+    box.appendChild(btn('https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(web), 'Google Calendar'));
+    box.appendChild(btn('https://outlook.live.com/calendar/0/addfromweb?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name), 'Outlook'));
+  }
+  function purchase(o){
+    if (!order || typeof fbq !== 'function') return;
+    var key = 'bitetime-pixel-purchase-' + order;
+    try { if (sessionStorage.getItem(key) === '1' || localStorage.getItem(key) === '1') return; } catch (e) {}
+    var data = { currency: 'AUD', content_name: 'Bite-Time Calendar', content_type: 'product', order_id: order };
+    if (o && o.ok && o.paid) { data.value = o.value; data.currency = o.currency || 'AUD'; data.content_ids = o.content_ids; data.num_items = o.content_ids.length; }
+    fbq('track', 'Purchase', data, { eventID: order });
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+  }
+  var tries = 0;
+  function load(){
+    fetch(api, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+      if (j && j.ok && j.paid === false && order && tries < 5) { tries++; setTimeout(load, 2000); return; }
+      if (!j || !j.ok || !j.paid) { fail((j && j.error) || "We couldn't find that order. Your links are in your email, or email glenn@barefootfishingsafaris.com.au and Watty will sort it."); return; }
+      purchase(j);
+      var L = j.links;
+      $('#bt-pdf').href = L.calendar;
+      feedButtons(document.querySelector('[data-feed="darwin"]'), L.feeds.darwin, 'Darwin Barra Bite Times 2027');
+      var pk = $('#bt-pack');
+      (L.pack || []).forEach(function(p){
+        var c = document.createElement('div'); c.className = 'dlcard';
+        var h = document.createElement('h3'); h.textContent = 'Location Pack: ' + p.name.replace(/^the /, 'The ');
+        var t = document.createElement('p'); t.textContent = 'The calendar with the times moved to ' + p.name + '.';
+        var b = document.createElement('div'); b.className = 'btns';
+        b.appendChild(btn(p.pdf, 'Download the PDF', 'btn-hero'));
+        c.appendChild(h); c.appendChild(t); c.appendChild(b);
+        var b2 = document.createElement('div'); b2.className = 'btns'; b2.style.marginTop = '.6rem';
+        feedButtons(b2, p.feed, p.name.replace(/^the /, 'The ') + ' Barra Bite Times 2027', true);
+        c.appendChild(b2);
+        pk.appendChild(c);
+      });
+      $('#bt-wait').hidden = true; $('#bt-files').hidden = false;
+    }).catch(function(){ if (tries++ < 3) setTimeout(load, 2000); else fail("Couldn't load your links just now. Refresh in a moment; they're also in your email."); });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
