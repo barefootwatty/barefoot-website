@@ -17,7 +17,7 @@ const LABELS = {
   rod: "Rod",
   from: "Bought from",
   date: "Date bought",
-  order: "Purchase ID",
+  order: "Card or order number",
 };
 const RODS = ["Walkabout Baitcast", "Walkabout Spin"];
 
@@ -68,9 +68,11 @@ export default async function handler(req, res) {
   if (!validEmail(data.email)) return res.status(400).json({ ok: false, error: "Please check your email address. It's where your warranty record goes." });
   if (!RODS.includes(data.rod)) return res.status(400).json({ ok: false, error: "Please pick which rod you have." });
   if (!data.from || !data.date) return res.status(400).json({ ok: false, error: "Please say where and when you bought it." });
-  if (!data.order) return res.status(400).json({ ok: false, error: "Please add the Purchase ID from your warranty card." });
 
-  const lines = FIELDS.filter((k) => data[k]).map((k) => `${LABELS[k]}: ${data[k]}`).join("\n");
+  // The card or order number is optional (14 Dec 2026): only the Founding 100 got numbered cards.
+  // When it's blank, Watty matches the rod to the order by the email it was bought with.
+  const lines = FIELDS.filter((k) => data[k] || k === "order")
+    .map((k) => `${LABELS[k]}: ${data[k] || "none given (match by email)"}`).join("\n");
   const text = `New Walkabout warranty registration\n\n${lines}\n`;
 
   const key = process.env.RESEND_API_KEY;
