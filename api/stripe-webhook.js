@@ -229,11 +229,23 @@ export function salesRow(s, status) {
     words.join(", ") + (covers ? `. Reel covers: ${covers}` : ""),
     c.spin, c.bait, c.pairs, c.kits, c.rods, c.collared, c.hooded, c.shorts,
     m.founding === "yes" ? "yes" : "no", dollars(t.amount_shipping), dollars(s.amount_total), m.barra_brain_waitlist === "yes" ? "yes" : "no",
-    m.items || "", "",
+    m.items || "", alreadyPosted(s),
     cameFrom(m.src_first), cameFrom(m.src_last), codes, metaClick ? "yes" : "no", status.meta, status.kit,
   ];
   // Nothing a buyer or a link typed can become a spreadsheet formula.
   return row.map((v) => (typeof v === "string" ? v.replace(/^[=+\-@]/, "'$&") : v));
+}
+
+// A code made for someone whose rod went out before they paid carries the packing note in its Stripe
+// metadata ("already_posted"), e.g. "POSTED Wed 9 Dec (M01, before payment). Do not post again."
+// That note goes in the packing notes column (V), so the next post run skips the order.
+function alreadyPosted(s) {
+  for (const d of s.discounts || []) {
+    const pc = d && d.promotion_code;
+    const note = pc && typeof pc === "object" && pc.metadata && pc.metadata.already_posted;
+    if (note) return String(note).slice(0, 200);
+  }
+  return "";
 }
 
 async function toSheet(s, status, vercelNote) {
@@ -248,10 +260,24 @@ async function toSheet(s, status, vercelNote) {
   let j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`sheet-read-${r.status}`);
   // Already there (added by the hourly sales-log task, typed in by hand, or a Stripe retry): never added twice.
-  // Only the "came from" columns W to AB of that row are filled in; A to V (and the packing notes in V) are never touched.
+  // Only the "came from" columns W to AB of that row are filled in; A to U are never touched, and the packing
+  // notes in V only get the already-posted note, and only while V is empty.
   const at = (j.values || []).findIndex((row) => row[0] === s.id);
   if (at >= 0) {
     const n = at + 1;
+    const posted = alreadyPosted(s);
+    if (posted) {
+      r = await fetch(`${base}/${encodeURIComponent(`Orders!V${n}`)}`, { headers: auth });
+      j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`sheet-read-${r.status}`);
+      if (!((j.values || [])[0] || [])[0]) {
+        r = await fetch(`${base}/${encodeURIComponent(`Orders!V${n}`)}?valueInputOption=RAW`, {
+          method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, auth),
+          body: JSON.stringify({ values: [[posted]] }),
+        });
+        if (!r.ok) throw new Error(`sheet-update-${r.status}`);
+      }
+    }
     r = await fetch(`${base}/${encodeURIComponent(`Orders!W${n}:AB${n}`)}?valueInputOption=USER_ENTERED`, {
       method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, auth),
       body: JSON.stringify({ values: [salesRow(s, status).slice(22)] }),

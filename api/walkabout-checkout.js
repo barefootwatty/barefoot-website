@@ -495,7 +495,9 @@ export default async function handler(req, res) {
       for (const [kind, each] of Object.entries(rod.rods)) { want[kind] += qty * each; rodCount += qty * each; }
       const covers = reelCoversOf(shop, rod);
       reelCovers += qty * covers;
-      lines.push({ name: rod.name + plusReel(shop, covers) + (st.founding ? " — Founding rod" : ""), amount: st.founding ? rod.founding : rod.full, qty });
+      // A rod line is tied to its own Stripe product (rod.stripe_product) so a discount code can be
+      // set to come off rods only. Shirts, shorts, the Kit and postage have no fixed product, so no code touches them.
+      lines.push({ name: rod.name + plusReel(shop, covers) + (st.founding ? " — Founding rod" : ""), amount: st.founding ? rod.founding : rod.full, qty, product: rod.stripe_product || "" });
       meta.push(`${sku}:${qty}`);
       continue;
     }
@@ -561,10 +563,7 @@ export default async function handler(req, res) {
     phone_number_collection: { enabled: true },
     shipping_address_collection: { allowed_countries: Object.assign({}, REGIONS[region]) },
     shipping_options: Object.assign({}, options),
-    line_items: Object.assign({}, lines.map((l) => ({
-      quantity: l.qty,
-      price_data: { currency: "aud", unit_amount: l.amount, product_data: { name: l.name } },
-    }))),
+    line_items: lineItems(lines, true),
     metadata: {
       shop: "walkabout",
       items: meta.join(",").slice(0, 480),
@@ -576,17 +575,36 @@ export default async function handler(req, res) {
     client_reference_id: source.reference,
     payment_intent_data: { description: "Barefoot Walkabout order" },
     // Discount codes (GW, 8 Dec 2026): the Stripe page shows an "Add promotion code" box.
-    // The codes are made in the Stripe dashboard, never in this repo (see "Walkabout discount
-    // codes" in pipeline/README.md). A code comes off the goods, never the postage. Deposits never take a code.
+    // The codes are made in Stripe, never in this repo (see "Walkabout discount codes" in
+    // pipeline/README.md). A code comes off rods only, never clothing or postage. Deposits never take a code.
     allow_promotion_codes: true,
   };
   const note = rodCount > 0 ? checkoutNote(shop) : "";
   if (note) params.custom_text = { submit: { message: note } };
 
   try {
-    const session = await stripe("POST", "/checkout/sessions", params);
+    let session;
+    try {
+      session = await stripe("POST", "/checkout/sessions", params);
+    } catch (e) {
+      // If a rod's Stripe product is missing (say on the test checkout), sell it anyway under its own
+      // name. Only codes stop working on that order; the buyer can still pay.
+      if (!lines.some((l) => l.product)) throw e;
+      session = await stripe("POST", "/checkout/sessions", Object.assign({}, params, { line_items: lineItems(lines, false) }));
+    }
     return res.status(200).json({ ok: true, url: session.url });
   } catch (e) {
     return res.status(502).json({ ok: false, error: "The checkout did not open. Please try again, or flick Watty an email at glenn@barefootfishingsafaris.com.au." });
   }
+}
+
+// Stripe order lines. A line with a fixed product (rods) uses it, so its name on the Stripe page is that
+// product's name in Stripe; every other line is named here.
+function lineItems(lines, useProducts) {
+  return Object.assign({}, lines.map((l) => ({
+    quantity: l.qty,
+    price_data: useProducts && l.product
+      ? { currency: "aud", unit_amount: l.amount, product: l.product }
+      : { currency: "aud", unit_amount: l.amount, product_data: { name: l.name } },
+  })));
 }

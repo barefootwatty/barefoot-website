@@ -207,9 +207,17 @@ reads the JSON live, so it follows the site.
 
 - The Walkabout checkout (`api/walkabout-checkout.js`) sets `allow_promotion_codes`, so the
   Stripe page shows an "Add promotion code" box. Deposits for the next batch never take a code.
-- Codes are made in the Stripe dashboard (Product catalogue > Coupons), never in this repo.
+- Codes are made in Stripe (a coupon, then a promotion code), never in this repo.
   Who gets a code, how much it is worth and the credit rules are kept privately, not here.
-- Stripe takes a code off the goods only. Postage is never discounted.
+- Codes come off rods only. Each rod option in `assets/walkabout-shop.json` names its own Stripe
+  product (`stripe_product`, the live `prod_...` id, named in Stripe exactly as the checkout names
+  the line; the test checkout has no such products, so it falls back as below). A coupon is set to apply to those products only, so
+  shirts, shorts, the Expedition Kit and postage are never discounted. If a product is missing,
+  the checkout still opens with the line named in the code, and codes simply don't apply.
+  A new rod option needs its product made in Stripe and added to every coupon.
+- A code for someone whose rod was posted before they paid carries the packing note in its
+  metadata, `already_posted` (e.g. "POSTED Wed 9 Dec (M01, before payment). Do not post again.").
+  The webhook writes it into the sales log's packing notes (column V), so the post run skips it.
 - Stripe enforces each code's end date, its use limit and "first order only".
   It allows one code per order.
 - Which code an order used is on the Stripe checkout session
