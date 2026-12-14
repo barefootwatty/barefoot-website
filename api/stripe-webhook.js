@@ -146,7 +146,7 @@ async function toKit(s) {
 
 // ---------- 3. Sales log Sheet ----------
 let googlePass = null;
-async function googleWriter(vercelNote) {
+export async function googleWriter(vercelNote) {
   if (googlePass && Date.now() < googlePass.until) return googlePass.token;
   const provider = String(process.env.GOOGLE_WORKLOAD_PROVIDER || "").trim().replace(/^\/+/, "");
   const account = String(process.env.GOOGLE_STOCK_READER || "").trim();
