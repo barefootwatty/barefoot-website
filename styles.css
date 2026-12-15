@@ -1242,7 +1242,7 @@ figure.kitlead{margin:0}
   .qybar .btn{font-size:.72rem;padding:1em 1.6em}
   body.has-qybar{padding-bottom:70px}
 }
-.videoframe.square.tall{aspect-ratio:9/16;max-width:360px}
+.videoframe.square.tall{aspect-ratio:9/16;max-width:360px;margin-top:1.2rem}
 .videoframe.square.wide{aspect-ratio:16/9;max-width:860px;margin-top:1.2rem}
 
 /* ---- Shop cards (Dec 2026) — Watty's own products: the Walkabout rods and the
