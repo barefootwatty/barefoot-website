@@ -7,7 +7,7 @@
 <meta name="description" content="Download your 2027 Darwin Barra Bite-Time Calendar and add it to your phone.">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="assets/fish-icon.png">
-<link rel="stylesheet" href="styles.css?v=48">
+<link rel="stylesheet" href="styles.css?v=49">
 <link rel="canonical" href="https://barefootfishingsafaris.com.au/bite-time-thanks">
 <meta property="og:title" content="Your Bite-Time Calendar">
 <meta property="og:image" content="https://barefootfishingsafaris.com.au/assets/img/bite-time-calendar-1600.jpg">
@@ -61,6 +61,34 @@ fbq('track', 'PageView');
       </div>
       <div id="bt-pack"></div>
       <p style="color:var(--slate);font-size:.92rem;text-align:center;margin-top:.5rem">These links come to your email too, so you can open them on any device. Not happy within 30 days? Email <a href="mailto:glenn@barefootfishingsafaris.com.au">glenn@barefootfishingsafaris.com.au</a> and you get your money back.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WALKABOUT UPSELL (Dec 2026). Shows only once the downloads have loaded (the script
+     un-hides it), so a buyer with a problem sees the problem, not a sales card.
+     The link carries tags so the sales log shows a rod sale came from this page. -->
+<section id="bt-rods" style="padding:clamp(40px,5vw,64px) 0" hidden>
+  <div class="wrap">
+    <div class="section-head" style="text-align:center;margin-left:auto;margin-right:auto">
+      <p class="eyebrow">Watty&rsquo;s shop</p>
+      <h2>Gear and planning from Watty</h2>
+    </div>
+    <div class="storegrid one">
+      <a class="storecard" href="/walkabout?utm_source=bite-time&amp;utm_medium=website&amp;utm_campaign=walkabout&amp;utm_content=thanks-page">
+        <div class="stmedia">
+          <span class="sttag">Designed by Watty</span>
+          <picture>
+            <source type="image/avif" srcset="assets/img/walkabout-frost-640.avif 640w, assets/img/walkabout-frost-1000.avif 1000w" sizes="(max-width:760px) 100vw, 560px">
+            <img src="assets/img/walkabout-frost-1000.jpg" srcset="assets/img/walkabout-frost-640.jpg 640w, assets/img/walkabout-frost-1000.jpg 1000w" sizes="(max-width:760px) 100vw, 560px" width="1000" height="666" alt="A Walkabout baitcast rod with a reel fitted, lying on frosty ground" loading="lazy" decoding="async">
+          </picture>
+        </div>
+        <div class="stcopy">
+          <h3>The Walkabout rod</h3>
+          <p>7&rsquo;2&quot;, 10 to 17 lb, extra fast, 4 pieces. Spin and baitcast. Every rod comes with a spare tip.</p>
+          <span class="stgo">See the Walkabout &rarr;</span>
+        </div>
+      </a>
     </div>
   </div>
 </section>
@@ -126,7 +154,7 @@ fbq('track', 'PageView');
         c.appendChild(b2);
         pk.appendChild(c);
       });
-      $('#bt-wait').hidden = true; $('#bt-files').hidden = false;
+      $('#bt-wait').hidden = true; $('#bt-files').hidden = false; $('#bt-rods').hidden = false;
     }).catch(function(){ if (tries++ < 3) setTimeout(load, 2000); else fail("Couldn't load your links just now. Refresh in a moment; they're also in your email."); });
   }
   load();

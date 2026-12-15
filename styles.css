@@ -1270,3 +1270,5 @@ figure.kitlead{margin:0}
 .storecard:hover .stgo{background:#1f4670}
 section.navy .storecard h3{color:var(--navy)}
 section.navy .storecard p{color:var(--slate)}
+/* One card on its own (the Bite-Time thanks page), centred. */
+.storegrid.one{grid-template-columns:1fr;max-width:560px;margin:0 auto}
