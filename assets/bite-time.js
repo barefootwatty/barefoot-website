@@ -76,7 +76,7 @@
     var id = cfg && cfg.video_youtube_id; if (!id || !/^[\w-]{6,20}$/.test(id)) return;
     var sec = $('#video'), f = $('#bt-video'); if (!sec || !f) return;
     var img = document.createElement('img');
-    img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; img.alt = 'Watty showing the Bite-Time Calendar on his phone'; img.loading = 'lazy';
+    img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; img.alt = 'Watty showing the Bite-Time Calendar'; img.loading = 'lazy';
     f.insertBefore(img, f.firstChild); sec.hidden = false;
     function play(){
       if (f.querySelector('iframe')) return;

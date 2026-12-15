@@ -1243,6 +1243,7 @@ figure.kitlead{margin:0}
   body.has-qybar{padding-bottom:70px}
 }
 .videoframe.square.tall{aspect-ratio:9/16;max-width:360px}
+.videoframe.square.wide{aspect-ratio:16/9;max-width:860px;margin-top:1.2rem}
 
 /* ---- Shop cards (Dec 2026) — Watty's own products: the Walkabout rods and the
    Bite-Time Calendar. Used on the home page shop band and on /shop. Photo-led,
