@@ -1243,3 +1243,30 @@ figure.kitlead{margin:0}
   body.has-qybar{padding-bottom:70px}
 }
 .videoframe.square.tall{aspect-ratio:9/16;max-width:360px}
+
+/* ---- Shop cards (Dec 2026) — Watty's own products: the Walkabout rods and the
+   Bite-Time Calendar. Used on the home page shop band and on /shop. Photo-led,
+   whole card clickable, photo on top, same quiet 700ms lift as .seasonrow.
+   Sits on a dark band (eucalypt on home) so the white cards pop. The copper
+   tag on the photo is large tracked UI text on navy, within the copper rule. */
+.storegrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,30px)}
+@media(max-width:760px){.storegrid{grid-template-columns:1fr}}
+.storecard{display:flex;flex-direction:column;background:var(--white);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);text-decoration:none;color:var(--charcoal);
+  transition:box-shadow .7s cubic-bezier(.4,0,.2,1),transform .7s cubic-bezier(.4,0,.2,1)}
+.storecard:hover{box-shadow:0 14px 38px rgba(0,0,0,.28);transform:translateY(-3px)}
+.storecard .stmedia{position:relative;aspect-ratio:4/3;background:var(--dune)}
+.storecard .stmedia img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.storecard .sttag{position:absolute;top:14px;left:14px;z-index:1;background:var(--navy);color:var(--copper);
+  font-family:'Montserrat';font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;
+  padding:.55em 1em;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.storecard .stcopy{padding:clamp(22px,3vw,34px);display:flex;flex-direction:column;flex:1}
+.storecard .stcopy h3{font-family:'Fraunces',Georgia,serif;font-weight:350;
+  font-size:clamp(1.45rem,2.4vw,1.9rem);color:var(--navy);margin:0 0 .55rem}
+.storecard .stcopy p{color:var(--slate);margin:0 0 1.3rem}
+.storecard .stgo{margin-top:auto;align-self:flex-start;background:var(--navy);color:var(--cream);
+  font-family:'Montserrat';font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;
+  padding:1em 1.7em;border-radius:999px;transition:background .7s cubic-bezier(.4,0,.2,1)}
+.storecard:hover .stgo{background:#1f4670}
+section.navy .storecard h3{color:var(--navy)}
+section.navy .storecard p{color:var(--slate)}

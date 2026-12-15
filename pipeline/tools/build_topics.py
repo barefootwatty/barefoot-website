@@ -139,6 +139,7 @@ def _shell(title, desc, hero, eyebrow, h1, sub, body, prefix="../", relpath="ind
     <ul id="navmenu">
       <li><a href="{prefix}index.html">Home</a></li>
       <li><a href="{prefix}index.html#safaris">Safaris</a></li>
+      <li><a href="{prefix}shop.html">Shop</a></li>
       <li><a href="{prefix}media.html">Media</a></li>
       <li><a href="{prefix}gallery.html">Gallery</a></li>
       <li><a href="{prefix}about-barefoot.html">About</a></li>
