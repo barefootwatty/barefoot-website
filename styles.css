@@ -1242,8 +1242,10 @@ figure.kitlead{margin:0}
   .qybar .btn{font-size:.72rem;padding:1em 1.6em}
   body.has-qybar{padding-bottom:70px}
 }
-.videoframe.square.tall{aspect-ratio:9/16;max-width:360px;margin-top:1.2rem}
-.videoframe.square.wide{aspect-ratio:16/9;max-width:860px;margin-top:1.2rem}
+/* YouTube's own picture of a square video: the 16:9 picture has the video in its middle square (black either side), the 4:3 one has black on all four sides. Crop both to the square. */
+.videoframe.square.ytsquare{margin-top:1.2rem}
+.videoframe.square.ytsquare img{position:absolute;left:50%;top:50%;width:auto;max-width:none;height:100%;transform:translate(-50%,-50%)}
+.videoframe.square.ytsquare img.hq{height:133.4%}
 
 /* ---- Shop cards (Dec 2026) — Watty's own products: the Walkabout rods and the
    Bite-Time Calendar. Used on the home page shop band and on /shop. Photo-led,

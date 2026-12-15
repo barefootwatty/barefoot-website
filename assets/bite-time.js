@@ -76,7 +76,10 @@
     var id = cfg && cfg.video_youtube_id; if (!id || !/^[\w-]{6,20}$/.test(id)) return;
     var sec = $('#video'), f = $('#bt-video'); if (!sec || !f) return;
     var img = document.createElement('img');
-    img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; img.alt = 'Watty showing the Bite-Time Calendar'; img.loading = 'lazy';
+    // The big 16:9 picture where YouTube has one; its small grey stand-in means it hasn't, so use the 4:3 one.
+    img.onload = function(){ if (img.naturalWidth < 200 && !img.classList.contains('hq')) { img.classList.add('hq'); img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; } };
+    img.onerror = function(){ if (!img.classList.contains('hq')) { img.classList.add('hq'); img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; } };
+    img.src = 'https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg'; img.alt = 'Watty showing the Bite-Time Calendar'; img.loading = 'lazy';
     f.insertBefore(img, f.firstChild); sec.hidden = false;
     function play(){
       if (f.querySelector('iframe')) return;
