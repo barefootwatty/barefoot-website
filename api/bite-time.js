@@ -161,8 +161,10 @@ export default async function handler(req, res) {
     res.setHeader("Content-Type", f.type);
     res.setHeader("Cache-Control", "private, max-age=3600");
     res.setHeader("X-Robots-Tag", "noindex");
-    // The phone calendar opens in place (so a subscription works); the PDFs download with a proper name.
-    res.setHeader("Content-Disposition", `${f.type.startsWith("text/calendar") ? "inline" : "attachment"}; filename="${f.name}"`);
+    // Everything opens in place, with a proper name for saving. The phone calendar must (so a subscription works),
+    // and a PDF sent as a "download" does nothing in Facebook's and Instagram's own browser on a phone, where most
+    // buyers are (Dec 2026), while one that opens in place can be printed or saved from the share button.
+    res.setHeader("Content-Disposition", `inline; filename="${f.name}"`);
     return res.status(200).send(data);
   }
 

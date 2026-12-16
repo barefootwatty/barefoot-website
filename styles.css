@@ -1227,6 +1227,7 @@ figure.kitlead{margin:0}
 .qybuy .offer .nothanks{background:none;border:0;color:var(--slate);text-decoration:underline;font:inherit;font-size:.9rem;margin-top:.7rem;cursor:pointer}
 .qycredit{font-size:.78rem;color:rgba(246,241,231,.7);max-width:900px;margin:1rem 0 0;line-height:1.5}
 .dlgrid{display:grid;gap:1rem;max-width:720px;margin:0 auto}
+.dlgrid[hidden]{display:none}
 .dlcard{background:var(--white);border:1px solid var(--dune);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
 .dlcard h3{margin:0 0 .3rem}
 .dlcard p{color:var(--slate);margin:.2rem 0 .8rem;font-size:.95rem}
