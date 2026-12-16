@@ -48,6 +48,12 @@ fbq('track', 'PageView');
   <div class="wrap">
     <p id="bt-wait" style="text-align:center">Getting your downloads ready&hellip;</p>
     <p id="bt-fail" style="text-align:center" hidden></p>
+    <!-- Shown only inside the Facebook or Instagram app's own browser, which can't save a PDF or add a calendar to
+         the phone (most Bite-Time buyers come from Meta ads, Dec 2026). The script un-hides it. -->
+    <div id="bt-inapp" class="dlcard" style="max-width:720px;margin:0 auto 1rem;text-align:center" hidden>
+      <p><strong>You&rsquo;re inside the Facebook or Instagram app.</strong> It can&rsquo;t save the PDF or add the calendar to your phone. Tap the three dots at the top, choose <strong>Open in browser</strong>, and use the buttons there. The same link is in your email.</p>
+      <div class="btns" style="justify-content:center"><button type="button" class="btn btn-primary" id="bt-copy">Copy this page&rsquo;s link</button></div>
+    </div>
     <div class="dlgrid" id="bt-files" hidden>
       <div class="dlcard">
         <h3>The calendar to print</h3>
@@ -131,6 +137,15 @@ fbq('track', 'PageView');
     if (o && o.ok && o.paid) { data.value = o.value; data.currency = o.currency || 'AUD'; data.content_ids = o.content_ids; data.num_items = o.content_ids.length; }
     fbq('track', 'Purchase', data, { eventID: order });
     try { localStorage.setItem(key, '1'); } catch (e) {}
+  }
+  // Facebook, Instagram and Messenger open links in their own browser, which can't save a PDF or add a calendar.
+  if (/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent || '')) {
+    $('#bt-inapp').hidden = false;
+    $('#bt-copy').addEventListener('click', function(){
+      var b = this, done = function(){ b.textContent = 'Link copied. Paste it into Safari or Chrome.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, function(){ prompt('Copy this link:', location.href); });
+      else prompt('Copy this link:', location.href);
+    });
   }
   var tries = 0;
   function load(){
