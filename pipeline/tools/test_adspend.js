@@ -1,0 +1,86 @@
+// Tests for the ad spend reader: api/ad-spend.js.
+// Run from the repo root:  node pipeline/tools/test_adspend.js .
+// Nothing leaves this computer: Meta is answered by a stand-in here. Exit code 0 = all passed.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { pathToFileURL } = require("url");
+
+const root = path.resolve(process.argv[2] || ".");
+let failed = 0, passed = 0;
+function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL: " + name); } }
+
+function fakeRes() {
+  const r = { code: 0, body: null, headers: {} };
+  r.setHeader = (k, v) => { r.headers[k] = v; };
+  r.status = (c) => { r.code = c; return r; };
+  r.json = (b) => { r.body = b; return r; };
+  return r;
+}
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-adspend-"));
+  fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
+  fs.copyFileSync(path.join(root, "api", "ad-spend.js"), path.join(dir, "ad-spend.js"));
+  const A = await import(pathToFileURL(path.join(dir, "ad-spend.js")));
+
+  ok(A.accountId("2258776810906068") === "act_2258776810906068", "account id gets act_");
+  ok(A.accountId("act_123") === "act_123", "account id keeps act_");
+  ok(A.accountId("") === "", "no account id");
+  ok(A.darwinToday(Date.parse("2026-12-15T14:29:00Z")) === "2026-12-15", "Darwin date before midnight");
+  ok(A.darwinToday(Date.parse("2026-12-15T14:31:00Z")) === "2026-12-16", "Darwin date after midnight");
+
+  const meta = [
+    { campaign_name: "Bite-Time Calendar - Sales - Dec 2026 test", spend: "11.17", date_start: "2026-12-15" },
+    { campaign_name: "Walkabout rods - Sales - Dec 2026", spend: "40.00", date_start: "2026-12-15" },
+    { campaign_name: "bite-time calendar v2", spend: "14.444", date_start: "2026-12-16" },
+    { campaign_name: "Bite-Time bad", spend: "x", date_start: "nope" },
+  ];
+  const rows = A.toRows(meta, "Bite-Time");
+  ok(rows.length === 2, "keeps only matching campaigns with good rows");
+  ok(rows[0].day === "2026-12-15" && rows[0].amount === 11.17, "first row");
+  ok(rows[1].amount === 14.44, "rounds to cents");
+
+  const env = { AD_SPEND_KEY: "k123", META_AD_ACCOUNT_ID: "2258776810906068", META_CAPI_TOKEN: "capi" };
+  let asked = [];
+  const fetchFn = async (url) => {
+    asked.push(url);
+    if (asked.length === 1) return { ok: true, status: 200, json: async () => ({ data: meta.slice(0, 2), paging: { next: "https://graph.facebook.com/next" } }) };
+    return { ok: true, status: 200, json: async () => ({ data: meta.slice(2) }) };
+  };
+
+  let res = fakeRes();
+  await A.default({ method: "GET", query: {} }, res, { env, fetchFn });
+  ok(res.code === 403, "no key, no figures");
+
+  res = fakeRes();
+  await A.default({ method: "GET", query: { key: "wrong" } }, res, { env, fetchFn });
+  ok(res.code === 403, "wrong key, no figures");
+
+  res = fakeRes(); asked = [];
+  await A.default({ method: "GET", query: { key: "k123" } }, res, { env, fetchFn });
+  ok(res.code === 200 && res.body.ok, "right key answers");
+  ok(res.body.total === 25.61, "total across pages: " + (res.body && res.body.total));
+  ok(asked.length === 2, "follows Meta's next page");
+  ok(asked[0].includes("act_2258776810906068/insights") && asked[0].includes("time_increment=1"), "asks for daily campaign spend");
+  ok(!JSON.stringify(res.body).includes("capi"), "token never in the answer");
+
+  res = fakeRes();
+  await A.default({ method: "GET", query: { key: "k123" } }, res, { env, fetchFn: async () => ({ ok: false, status: 400, json: async () => ({ error: { message: "Bad access_token=SECRET here" } }) }) });
+  ok(res.code === 502 && !res.body.error.includes("SECRET"), "Meta error passed on without the token");
+
+  res = fakeRes();
+  await A.default({ method: "GET", query: { check: "1" } }, res, { env: { ...env, META_CAPI_TOKEN: "" } });
+  ok(res.body.ok === false && res.body.meta === "not tried", "check says when no token");
+
+  res = fakeRes();
+  await A.default({ method: "GET", query: { check: "1" } }, res, { env, fetchFn });
+  ok(res.body.meta === "answers" && res.body.token_used === "META_CAPI_TOKEN" && !("total" in res.body), "check shows no figures");
+
+  res = fakeRes();
+  await A.default({ method: "POST", query: {} }, res, { env, fetchFn });
+  ok(res.code === 405, "GET only");
+
+  console.log(`${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();
