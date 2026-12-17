@@ -4,6 +4,9 @@
 //      thanks page's pixel event (the Stripe checkout id), so Meta counts it once, and still gets it when the
 //      buyer's browser blocks the pixel. Skipped if the buyer said no to the Meta pixel on our site.
 //   2. tags the buyer "Walkabout buyer" in Kit (orders only, not deposits). Kit then sends its welcome email.
+//      If the buyer ticked the Barra Brain box at checkout (metadata.barra_brain_waitlist = "yes"), the same
+//      person is then also tagged "Barra Brain Waitlist". The Sheet's Kit column then reads "yes, + Barra Brain"
+//      ("yes" when only the buyer tag applies). Deposits and Bite-Time orders never get this tag.
 //      Someone who unsubscribed stays unsubscribed: Kit's "create subscriber" never changes that.
 //   3. adds the order to the Orders tab of the Google Sheet "Walkabout Launch - Sales Log (PRIVATE)", in the
 //      same columns as the hand-typed launch orders (so the Summary tab and the post runs work as before), plus
@@ -44,6 +47,7 @@ const PIXEL_ID = process.env.META_PIXEL_ID || "2251866841589597";
 const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v25.0"}`;
 const KIT = "https://api.kit.com/v4";
 const KIT_BUYER_TAG = process.env.KIT_BUYER_TAG_ID || "26478287"; // "Walkabout buyer"
+const KIT_BB_WAITLIST_TAG = process.env.KIT_BB_WAITLIST_TAG_ID || "22379675"; // "Barra Brain Waitlist"
 const KIT_BT_TAG = "27380893";      // "Bite-Time Calendar buyer"
 const KIT_BT_PACK_TAG = "27380894"; // "Bite-Time Location Pack buyer"
 const KIT_BT_FIELD = "bite-time_link";
@@ -145,7 +149,7 @@ async function toMeta(s) {
 }
 
 // ---------- 2. Kit buyer tag ----------
-async function toKit(s) {
+export async function toKit(s) {
   if ((s.metadata || {}).shop !== "walkabout") return "deposit, not tagged";
   const key = process.env.KIT_API_KEY;
   if (!key) return "not set up";
@@ -163,7 +167,11 @@ async function toKit(s) {
   if (!r.ok || !id) throw new Error(`kit-subscriber-${r.status}`);
   r = await kit(`/tags/${encodeURIComponent(KIT_BUYER_TAG)}/subscribers/${id}`, {});
   if (!r.ok) throw new Error(`kit-tag-${r.status}`);
-  return "yes";
+  if ((s.metadata || {}).barra_brain_waitlist !== "yes") return "yes";
+  // Ticked the Barra Brain box: on to the wait list too. A Stripe retry is safe, Kit tags are once only.
+  r = await kit(`/tags/${encodeURIComponent(KIT_BB_WAITLIST_TAG)}/subscribers/${id}`, {});
+  if (!r.ok) throw new Error(`kit-bbtag-${r.status}`);
+  return "yes, + Barra Brain";
 }
 
 // ---------- 2b. Kit for a Bite-Time order: link field first, then the tags ----------
