@@ -906,6 +906,7 @@ section.navy .card p.shopprice{color:var(--navy);font-size:2.6rem}
 section.navy .card.hero-offer p.shopprice{font-size:3.2rem}
 section.navy .card .small{color:var(--slate);font-size:.85rem}
 .shopnote{font-size:.92rem;margin-bottom:.6rem}
+.stocknote{font-family:'Montserrat';font-weight:700;text-align:center;font-size:.95rem;margin:0 auto 1.4rem;max-width:40rem}
 .shopbtns{display:flex;flex-wrap:wrap;gap:.6rem}
 .kitpick{display:grid;grid-template-columns:auto 1fr;gap:.5rem .8rem;align-items:center;margin-bottom:1rem}
 @media(min-width:901px) and (max-width:1180px){.shopcards{grid-template-columns:1fr 1fr}.shopcard.hero-offer{order:-1;grid-column:1/-1}}

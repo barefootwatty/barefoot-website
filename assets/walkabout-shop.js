@@ -373,6 +373,17 @@
     if (kp) kp.textContent = money(kitPrice());
     if (kn) kn.textContent = founding() ? 'Founding price. Then ' + money(shop.kit.full) + '.' : foundingOver();
     if (kl) kl.textContent = !live.open ? 'First ' + shop.kit.limit + ' only' : (live.kitsLeft > 0 ? live.kitsLeft + ' of ' + shop.kit.limit + ' left' : 'Sold out');
+    // Low-stock line (low_stock in walkabout-shop.json): names only the rod types below show_below, from the live count.
+    var sn = $('stock-note'), ls = shop.low_stock || {};
+    if (sn) {
+      var low = [];
+      if (live.open && live.left && ls.show_below) [['spin','Spin'],['baitcast','Baitcast']].forEach(function(k){
+        var n = live.left[k[0]];
+        if (n > 0 && n < ls.show_below) low.push(n + ' ' + k[1] + (n === 1 ? '' : 's'));
+      });
+      sn.textContent = low.length ? 'Only ' + low.join(' and ') + ' left in this batch.' + (ls.next_batch ? ' The next batch is due around ' + ls.next_batch + '.' : '') : '';
+      sn.hidden = !low.length;
+    }
     var sizeOpts = function(sku){
       var o = '', x = shop.extras[sku];
       Object.keys(x.sizes).forEach(function(size){
