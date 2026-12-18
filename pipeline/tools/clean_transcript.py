@@ -73,6 +73,13 @@ GLOSSARY = [
     # Added 4 Dec 2026: the sponsor comes out as "UniDen" in 13 raw transcripts.
     # Casing only (flags=re.I); the lower-case "uniden.com.au" URL is left alone.
     (r"\bUniDen\b(?!\.com)", "Uniden"),
+    # Added 19 Dec 2026: the host's "Glenn Watty Watt" comes out as "Glenn, what
+    # do you want/what/watch" in about 60 episodes. Every hit was the name. The
+    # lookahead leaves a real question ("what do you want to ...") alone.
+    (r"\bGlenn?,? what do you,? (?:want|what|watch|watts)\b(?! (?:to|me|us|on|for)\b)",
+     "Glenn Watty Watt"),
+    # "Numus" (the raw-fish dish) comes out as "numbus".
+    (r"\bnumbus\b", "numus"),
     (r"\bdarramundi\b", "barramundi"), (r"\bkokatoo\b", "Kakadu"),
 
     # --- Added 5 Oct 2026, from the Sep 2026 batch. Counts are hits across
