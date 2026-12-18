@@ -13,7 +13,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-shipped-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  for (const f of ["_tracking.js", "stripe-webhook.js", "bite-time.js", "walkabout-shipped.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
+  for (const f of ["_tracking.js", "_digital.js", "_products.js", "stripe-webhook.js", "bite-time.js", "walkabout-shipped.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
   const S = await import(pathToFileURL(path.join(dir, "walkabout-shipped.js")));
 
   const row = (email, track, sent) => { const r = new Array(30).fill(""); r[4] = email; r[28] = track; r[29] = sent; return r; };

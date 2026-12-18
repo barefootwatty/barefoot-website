@@ -42,19 +42,21 @@
 //      (metadata link_sent_at), so a Stripe retry never sends it twice. If it fails, the order still counts;
 //      the buyer can ask for it again on the thank-you page.
 //   It also uses BITETIME_SECRET (see api/bite-time.js) to make the buyer's links.
+//
+// EVERY LATER DIGITAL PRODUCT (metadata.product = <id>, made by api/shop.js, settings in assets/products/<id>.json)
+// takes exactly the same four steps, with its own names, Kit tags, sales log tab and link email from its settings.
+// See api/_digital.js. Its links are signed with a secret worked out from SHOP_SECRET.
 
 import crypto from "node:crypto";
 import { orderSummary, readTouch } from "./_tracking.js";
-import { links as biteTimeLinks, sendLinkEmail } from "./bite-time.js";
+import { links as digitalLinks, sendLinkEmail, productSecret, hasAddon, contentIds } from "./_digital.js";
+import { calendarProduct, resolve as resolveProduct, CALENDAR_KIT, CALENDAR_SHEET } from "./_products.js";
 
 const PIXEL_ID = process.env.META_PIXEL_ID || "2251866841589597";
 const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v25.0"}`;
 const KIT = "https://api.kit.com/v4";
 const KIT_BUYER_TAG = process.env.KIT_BUYER_TAG_ID || "26478287"; // "Walkabout buyer"
 const KIT_BB_WAITLIST_TAG = process.env.KIT_BB_WAITLIST_TAG_ID || "22379675"; // "Barra Brain Waitlist"
-const KIT_BT_TAG = "27380893";      // "Bite-Time Calendar buyer"
-const KIT_BT_PACK_TAG = "27380894"; // "Bite-Time Location Pack buyer"
-const KIT_BT_FIELD = "bite-time_link";
 const SITE = "https://barefootfishingsafaris.com.au";
 const TOLERANCE_S = 300;
 
@@ -103,7 +105,7 @@ const sha = (v) => crypto.createHash("sha256").update(v).digest("hex");
 const norm = (v) => String(v || "").trim().toLowerCase();
 
 // ---------- 1. Meta Conversions API ----------
-export function metaEvent(s, nowS = Math.floor(Date.now() / 1000)) {
+export function metaEvent(s, nowS = Math.floor(Date.now() / 1000), P = null) {
   const sum = orderSummary(s);
   const m = s.metadata || {};
   const cd = s.customer_details || {};
@@ -124,13 +126,20 @@ export function metaEvent(s, nowS = Math.floor(Date.now() / 1000)) {
   if (m.ua) user.client_user_agent = m.ua;
   if (m.fbc) user.fbc = m.fbc;
   if (m.fbp) user.fbp = m.fbp;
-  const bt = m.shop === "bitetime";
+  // A digital product (the calendar, or any later one): its own names. Without its settings, the calendar's are
+  // known here and a later product falls back to its id.
+  const digital = m.shop === "bitetime" || !!m.product;
+  if (digital && !P && m.shop === "bitetime") P = { shop: "bitetime", meta_name: "Bite-Time Calendar", pages: { thanks: "/bite-time-thanks" },
+    main: { content_id: "bite-time-calendar" }, addon: { key: "pack", content_id: "bite-time-location-pack" } };
   // value is what the buyer paid for this order (Stripe amount_total, in cents, / 100). content_category is the shop
-  // ("bitetime" or "walkabout"), the same on the thanks pages' pixel events, so each shop's sales can be told apart.
-  const custom = { currency: sum.currency, value: sum.value, order_id: s.id, content_name: bt ? "Bite-Time Calendar" : "Walkabout",
-    content_category: bt ? "bitetime" : String(m.shop || "walkabout") };
-  if (bt) {
-    const ids = biteTimeIds(m);
+  // ("bitetime", "walkabout" or a later product's), the same on the thanks pages' pixel events, so each shop's sales
+  // can be told apart.
+  const custom = { currency: sum.currency, value: sum.value, order_id: s.id,
+    content_name: digital ? ((P && (P.meta_name || P.name)) || String(m.product)) : "Walkabout",
+    content_category: digital ? ((P && P.shop) || String(m.shop || m.product)) : String(m.shop || "walkabout") };
+  const thanks = digital ? ((P && P.pages && P.pages.thanks) || "/download").split("?")[0] : "/walkabout-thanks";
+  if (digital && P) {
+    const ids = contentIds(P, hasAddon(P, m));
     Object.assign(custom, { content_ids: ids, contents: ids.map((id) => ({ id, quantity: 1 })), content_type: "product", num_items: ids.length });
   } else if (sum.content_ids.length) Object.assign(custom, { content_ids: sum.content_ids, contents: sum.contents, content_type: "product", num_items: sum.num_items });
   return {
@@ -139,7 +148,7 @@ export function metaEvent(s, nowS = Math.floor(Date.now() / 1000)) {
     event_time: Math.max(Number(s.created) || nowS, nowS - 6 * 86400),
     event_id: s.id,
     action_source: "website",
-    event_source_url: `${SITE}/${bt ? "bite-time-thanks" : "walkabout-thanks"}`,
+    event_source_url: `${SITE}${thanks}`,
     user_data: user,
     custom_data: custom,
   };
@@ -148,11 +157,11 @@ export function metaEvent(s, nowS = Math.floor(Date.now() / 1000)) {
 export const biteTimePack = (m) => /(^|,)pack:/.test(String((m || {}).items || ""));
 export const biteTimeIds = (m) => (biteTimePack(m) ? ["bite-time-calendar", "bite-time-location-pack"] : ["bite-time-calendar"]);
 
-async function toMeta(s) {
+async function toMeta(s, P) {
   if ((s.metadata || {}).meta === "no") return "opted out";
   const token = process.env.META_CAPI_TOKEN;
   if (!token) return "not set up";
-  const body = { data: [metaEvent(s)] };
+  const body = { data: [metaEvent(s, undefined, P)] };
   if (process.env.META_TEST_EVENT_CODE) body.test_event_code = process.env.META_TEST_EVENT_CODE;
   const r = await fetch(`${GRAPH}/${PIXEL_ID}/events?access_token=${encodeURIComponent(token)}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -188,30 +197,25 @@ export async function toKit(s) {
   return "yes, + Barra Brain";
 }
 
-// ---------- 2b. Kit for a Bite-Time order: link field first, then the tags ----------
-export function biteTimeKitSubscriber(s, cfg, secret) {
+// ---------- 2b. Kit for a digital order: link field first (if the product has one), then the tags ----------
+export function digitalKitSubscriber(s, P, secret) {
   const cd = s.customer_details || {};
-  const L = biteTimeLinks(secret, s.id, biteTimePack(s.metadata), cfg);
-  return {
-    body: { email_address: norm(cd.email), first_name: String(cd.name || "").trim().split(/\s+/)[0] || null, fields: { [KIT_BT_FIELD]: L.page } },
-    tags: biteTimePack(s.metadata) ? [KIT_BT_TAG, KIT_BT_PACK_TAG] : [KIT_BT_TAG],
-  };
+  const kit = P.kit || {};
+  const addon = hasAddon(P, s.metadata);
+  const body = { email_address: norm(cd.email), first_name: String(cd.name || "").trim().split(/\s+/)[0] || null };
+  if (kit.link_field) body.fields = { [kit.link_field]: digitalLinks(secret, P, s.id, addon).page };
+  return { body, tags: [...(kit.tags || []), ...(addon ? kit.addon_tags || [] : [])].map(String) };
 }
-// The settings come from the site that took the order (as in api/bite-time.js), then the live site.
-async function biteTimeCfg(host) {
-  for (const h of [host && `https://${host}`, SITE].filter(Boolean)) {
-    const r = await fetch(`${h}/assets/bite-time.json`, { cache: "no-store" }).catch(() => null);
-    if (r && r.ok) { try { return await r.json(); } catch (e) {} }
-  }
-  throw new Error("bite-time-settings");
-}
-async function toKitBiteTime(s, cfg) {
+// The calendar's, as the tests know it.
+export function biteTimeKitSubscriber(s, cfg, secret) { return digitalKitSubscriber(s, calendarProduct(cfg), secret); }
+async function toKitDigital(s, P) {
   const key = process.env.KIT_API_KEY;
   if (!key) return "not set up";
-  const secret = process.env.BITETIME_SECRET;
-  if (!secret) throw new Error("no-bitetime-secret");
-  const sub = biteTimeKitSubscriber(s, cfg, secret);
+  const secret = productSecret(P);
+  if (!secret) throw new Error("no-product-secret");
+  const sub = digitalKitSubscriber(s, P, secret);
   if (!sub.body.email_address) return "no email";
+  if (!sub.tags.length && !sub.body.fields) return "no tags set";
   const kit = (method, path, body) => fetch(`${KIT}${path}`, {
     method, headers: { "X-Kit-Api-Key": key, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
@@ -221,61 +225,68 @@ async function toKitBiteTime(s, cfg) {
   const id = j.subscriber && j.subscriber.id;
   if (!r.ok || !id) throw new Error(`kit-subscriber-${r.status}`);
   // "Create" leaves an existing subscriber's fields alone, so the link is written again on its own.
-  r = await kit("PUT", `/subscribers/${id}`, { fields: sub.body.fields });
-  if (!r.ok) throw new Error(`kit-field-${r.status}`);
+  if (sub.body.fields) {
+    r = await kit("PUT", `/subscribers/${id}`, { fields: sub.body.fields });
+    if (!r.ok) throw new Error(`kit-field-${r.status}`);
+  }
   for (const tag of sub.tags) {
-    r = await kit("POST", `/tags/${tag}/subscribers/${id}`, {});
+    r = await kit("POST", `/tags/${encodeURIComponent(tag)}/subscribers/${id}`, {});
     if (!r.ok) throw new Error(`kit-tag-${r.status}`);
   }
   return sub.tags.length > 1 ? "yes, both tags" : "yes";
 }
 
-// ---------- 2c. The link email for a Bite-Time order, once per order ----------
-async function toEmailBiteTime(s, cfg) {
-  const secret = process.env.BITETIME_SECRET;
-  if (!secret) throw new Error("no-bitetime-secret");
+// ---------- 2c. The link email for a digital order, once per order ----------
+async function toEmailDigital(s, P) {
+  const secret = productSecret(P);
+  if (!secret) throw new Error("no-product-secret");
   const to = String((s.customer_details || {}).email || "").trim();
   if (!to) return "no email";
   // The webhook's copy is a snapshot from the moment of payment: ask Stripe whether a retry already sent it.
   const fresh = await stripeGet(`/checkout/sessions/${encodeURIComponent(s.id)}`).catch(() => s);
   if ((fresh.metadata || {}).link_sent_at) return "already sent";
   // The same link as Kit's field (always the live site).
-  const out = await sendLinkEmail(to, (s.customer_details || {}).name, biteTimeLinks(secret, s.id, biteTimePack(s.metadata), cfg).page);
+  const out = await sendLinkEmail(P, to, (s.customer_details || {}).name, digitalLinks(secret, P, s.id, hasAddon(P, s.metadata)).page);
   if (out === "sent") await stripePost(`/checkout/sessions/${encodeURIComponent(s.id)}`, { "metadata[link_sent_at]": String(Math.floor(Date.now() / 1000)) }).catch(() => {});
   return out;
 }
 
-// ---------- 3b. Sales log Sheet, Bite-Time tab ----------
-// Columns: Date, Time (Darwin), Stripe order, Name, Email, State, Country, What, Calendar, Location Pack,
+// ---------- 3b. Sales log Sheet, the product's own tab ----------
+// Columns: Date, Time (Darwin), Stripe order, Name, Email, State, Country, What, Main item, Add-on,
 // Price (launch or full), Paid $, First came from, Last came from, Meta ad click, Sent to Meta, Kit.
-export const BITE_TIME_TAB = "Bite-Time";
-export function biteTimeRow(s, status) {
+// (On the calendar's "Bite-Time" tab the two item columns are headed Calendar and Location Pack.)
+export const BITE_TIME_TAB = CALENDAR_SHEET.tab;
+export function digitalRow(s, status, P) {
   const m = s.metadata || {};
   const cd = s.customer_details || {};
   const addr = cd.address || {};
-  const pack = biteTimePack(m);
+  const addon = hasAddon(P, m);
+  const sh = P.sheet || {};
   const at = new Date(((Number(s.created) || Date.now() / 1000) + 9.5 * 3600) * 1000).toISOString();
   const metaClick = readTouch(m.src_first).fb === "1" || readTouch(m.src_last).fb === "1" || !!m.fbc;
   const row = [
     at.slice(0, 10), at.slice(11, 16), s.id, cd.name || "", cd.email || "", addr.state || "", addr.country || "",
-    pack ? "Calendar + Location Pack" : "Calendar", 1, pack ? 1 : 0, m.price || "", dollars(s.amount_total),
+    addon ? (sh.what_both || P.name + " + add-on") : (sh.what_main || P.name), 1, addon ? 1 : 0, m.price || "", dollars(s.amount_total),
     cameFrom(m.src_first), cameFrom(m.src_last), metaClick ? "yes" : "no", status.meta, status.kit,
   ];
   return row.map((v) => (typeof v === "string" ? v.replace(/^[=+\-@]/, "'$&") : v));
 }
-async function toSheetBiteTime(s, status, vercelNote) {
+export function biteTimeRow(s, status) { return digitalRow(s, status, { addon: { key: "pack" }, sheet: CALENDAR_SHEET, name: "Calendar" }); }
+async function toSheetDigital(s, P, status, vercelNote) {
   const id = process.env.SALES_LOG_SHEET_ID;
   if (!id) return "not set up";
+  const tab = (P.sheet || {}).tab;
+  if (!tab) return "no tab set";
   const token = await googleWriter(vercelNote);
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values`;
   const auth = { Authorization: `Bearer ${token}` };
-  let r = await fetch(`${base}/${encodeURIComponent(`${BITE_TIME_TAB}!C:C`)}`, { headers: auth });
+  let r = await fetch(`${base}/${encodeURIComponent(`${tab}!C:C`)}`, { headers: auth });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`sheet-read-${r.status}`);
   if ((j.values || []).some((row) => row[0] === s.id)) return "already there";
-  r = await fetch(`${base}/${encodeURIComponent(`${BITE_TIME_TAB}!A1`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+  r = await fetch(`${base}/${encodeURIComponent(`${tab}!A1`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
     method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth),
-    body: JSON.stringify({ values: [biteTimeRow(s, status)] }),
+    body: JSON.stringify({ values: [digitalRow(s, status, P)] }),
   });
   if (!r.ok) throw new Error(`sheet-append-${r.status}`);
   return "yes";
@@ -441,7 +452,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, settings: {
       stripe_signing_secret: has("STRIPE_WEBHOOK_SECRET"), stripe_key: has("STRIPE_SECRET_KEY"), meta: has("META_CAPI_TOKEN"),
       meta_test_mode: has("META_TEST_EVENT_CODE"), kit: has("KIT_API_KEY"), sales_log: has("SALES_LOG_SHEET_ID"),
-      google: has("GOOGLE_WORKLOAD_PROVIDER") && has("GOOGLE_STOCK_READER"), bite_time: has("BITETIME_SECRET"), link_email: has("RESEND_API_KEY") } });
+      google: has("GOOGLE_WORKLOAD_PROVIDER") && has("GOOGLE_STOCK_READER"), bite_time: has("BITETIME_SECRET"), shop_secret: has("SHOP_SECRET"), link_email: has("RESEND_API_KEY") } });
   }
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ ok: false }); }
 
@@ -456,17 +467,19 @@ export default async function handler(req, res) {
   let s = event && event.data && event.data.object;
   if (!paidTypes.includes(event.type) || !s || s.object !== "checkout.session") return res.status(200).json({ ok: true, ignored: event.type });
   const shopName = s.metadata && s.metadata.shop;
-  if (shopName === "bitetime") {
+  // A digital product: the calendar (shop "bitetime") or any later one (metadata.product).
+  if (shopName === "bitetime" || (s.metadata && s.metadata.product)) {
     if (s.payment_status !== "paid") return res.status(200).json({ ok: true, ignored: "not paid yet" });
     const vnote = req.headers["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN;
-    const cfg = await settle(biteTimeCfg(req.headers.host));
-    const [meta, kit] = await Promise.all([settle(toMeta(s)), cfg.ok ? settle(toKitBiteTime(s, cfg.value)) : Promise.resolve(cfg)]);
-    const sheet = await settle(toSheetBiteTime(s, { meta: meta.value, kit: kit.value }, vnote));
-    const email = cfg.ok ? await settle(toEmailBiteTime(s, cfg.value)) : { ok: false, value: cfg.value };
-    if (!email.ok) console.error("stripe-webhook bitetime email", s.id.slice(-6), email.value);
-    const result = { shop: "bitetime", meta: meta.value, kit: kit.value, sheet: sheet.value, email: email.value };
+    const found = await settle(resolveProduct(s.metadata, req.headers.host));
+    const P = found.ok && found.value ? found : { ok: false, value: found.ok ? "failed (not a product)" : found.value };
+    const [meta, kit] = await Promise.all([settle(toMeta(s, P.ok ? P.value : null)), P.ok ? settle(toKitDigital(s, P.value)) : Promise.resolve(P)]);
+    const sheet = P.ok ? await settle(toSheetDigital(s, P.value, { meta: meta.value, kit: kit.value }, vnote)) : P;
+    const email = P.ok ? await settle(toEmailDigital(s, P.value)) : P;
+    if (!email.ok) console.error("stripe-webhook digital email", s.id.slice(-6), email.value);
+    const result = { shop: shopName, meta: meta.value, kit: kit.value, sheet: sheet.value, email: email.value };
     if (!meta.ok || !kit.ok || !sheet.ok) {
-      console.error("stripe-webhook bitetime", s.id.slice(-6), JSON.stringify(result));
+      console.error("stripe-webhook digital", s.id.slice(-6), JSON.stringify(result));
       return res.status(500).json({ ok: false, ...result });
     }
     return res.status(200).json({ ok: true, ...result });

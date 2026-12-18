@@ -12,6 +12,9 @@
     "api/availability.js": {
       "includeFiles": "assets/availability.json"
     },
+    "api/shop.js": {
+      "includeFiles": "private/products/**"
+    },
     "api/bite-time.js": {
       "includeFiles": "private/bite-time/**"
     }
@@ -455,6 +458,11 @@
       "permanent": true
     },
     {
+      "source": "/mydownloads",
+      "destination": "/download",
+      "permanent": false
+    },
+    {
       "source": "/mycalendar",
       "destination": "/bite-time-thanks",
       "permanent": false
@@ -466,6 +474,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/dl/:product/:o/:p/:k/:f",
+      "destination": "/api/shop?product=:product&o=:o&p=:p&k=:k&f=:f"
+    },
     {
       "source": "/bite-time/:o/:p/:k/:f",
       "destination": "/api/bite-time?o=:o&p=:p&k=:k&f=:f"

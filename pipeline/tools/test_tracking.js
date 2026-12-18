@@ -16,7 +16,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   // The api files are ES modules with no package.json saying so: copy them somewhere that does.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-tracking-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  for (const f of ["_tracking.js", "stripe-webhook.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
+  for (const f of ["_tracking.js", "_digital.js", "_products.js", "stripe-webhook.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
   const T = await import(pathToFileURL(path.join(dir, "_tracking.js")));
   const W = await import(pathToFileURL(path.join(dir, "stripe-webhook.js")));
 

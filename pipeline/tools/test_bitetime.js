@@ -16,7 +16,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-bitetime-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  for (const f of ["_tracking.js", "stripe-webhook.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
+  for (const f of ["_tracking.js", "_digital.js", "_products.js", "stripe-webhook.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
   const B = await import(pathToFileURL(path.join(dir, "bite-time.js")));
   const W = await import(pathToFileURL(path.join(dir, "stripe-webhook.js")));
   const cfg = JSON.parse(fs.readFileSync(path.join(root, "assets", "bite-time.json"), "utf8"));

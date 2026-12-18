@@ -30,7 +30,7 @@ const at = (t) => { Date.now = () => t; };
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-newyear-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  for (const f of ["_tracking.js", "stripe-webhook.js", "bite-time.js", "walkabout-checkout.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
+  for (const f of ["_tracking.js", "_digital.js", "_products.js", "stripe-webhook.js", "bite-time.js", "walkabout-checkout.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
   const B = await import(pathToFileURL(path.join(dir, "bite-time.js")));
   const W = await import(pathToFileURL(path.join(dir, "stripe-webhook.js")));
   const C = await import(pathToFileURL(path.join(dir, "walkabout-checkout.js")));
@@ -215,7 +215,9 @@ const at = (t) => { Date.now = () => t; };
   ok(/fbq\(.*'Purchase', data, order \? \{eventID: order\} : undefined\)/.test(th) && th.includes("content_category: deposit ? 'walkabout-waitlist' : 'walkabout'") && th.includes("data.value = o.value"), "walkabout-thanks: Purchase with event id = checkout id, category walkabout, real value");
   // A Purchase is only ever sent from the two thank-you pages, never from another page.
   const pagesWithPurchase = fs.readdirSync(root).filter((f) => f.endsWith(".html") && /'Purchase'/.test(read(f)));
-  ok(pagesWithPurchase.sort().join() === "bite-time-thanks.html,walkabout-thanks.html", "Purchase fires only on the two thank-you pages: " + pagesWithPurchase.join());
+  ok(pagesWithPurchase.sort().join() === "bite-time-thanks.html,download.html,walkabout-thanks.html", "Purchase fires only on the thank-you pages (calendar, digital shop, Walkabout): " + pagesWithPurchase.join());
+  const dlh = read("download.html");
+  ok(/fbq\('track', 'Purchase', \{[^}]*content_category: o\.shop[^}]*\}, \{ eventID: order \}\)/.test(dlh) && dlh.includes("value: o.value") && dlh.includes("if (j.from === 'stripe') purchase(j)"), "download page: Purchase only straight from Stripe, event id = checkout id, the product's own category, real value");
 
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(`new-year tests (price switch, holiday posting, Meta values): ${passed} passed, ${failed} failed`);

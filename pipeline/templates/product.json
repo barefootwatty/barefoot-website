@@ -1,0 +1,41 @@
+{
+  "_read_me": "Settings for one digital product (see api/_digital.js). Copy to assets/products/<id>.json and fill every {{...}}. Prices are in cents, AUD, GST included. The checkout reads this file, never the browser, so a price typed here is the price charged. The launch price stops by itself at main.launch_ends. Delete addon (and its files, tags and page parts) if there is none, and upsell if there's no card for the download page.",
+  "id": "{{id, e.g. tide-guide}}",
+  "shop": "{{short shop name for Stripe and Meta, letters only, e.g. tideguide}}",
+  "name": "{{full product name}}",
+  "meta_name": "{{short name Meta shows}}",
+  "open": true,
+  "closed_message": "The checkout is closed for a moment. Please try again shortly.",
+  "main": {
+    "key": "main",
+    "content_id": "{{id}}",
+    "name": "{{product name on the Stripe line}}",
+    "description": "{{one line under it on Stripe, e.g. Digital PDF.}}",
+    "launch_price": 1900,
+    "price": 2700,
+    "launch_ends": "{{e.g. 2027-02-28T23:59:59+09:30}}"
+  },
+  "addon": {
+    "key": "addon",
+    "content_id": "{{id}}-addon",
+    "name": "{{add-on name}}",
+    "line_name": "{{add-on name on the Stripe line}}",
+    "description": "{{one line under it on Stripe}}",
+    "price": 700
+  },
+  "files": {
+    "{{file}}.pdf": { "file": "{{file}}.pdf.enc", "type": "application/pdf", "name": "{{Name_buyers_see}}.pdf", "label": "{{what it is, shown on the download page}}", "kind": "pdf" },
+    "{{addon file}}.pdf": { "file": "{{addon file}}.pdf.enc", "type": "application/pdf", "name": "{{Name}}.pdf", "label": "{{label}}", "kind": "pdf", "addon": true }
+  },
+  "pages": { "sales": "/{{sales page slug}}", "thanks": "/download?product={{id}}" },
+  "checkout_note": "It downloads straight after you pay, and the link comes to your email too. Not happy within 30 days? Email Watty and you get your money back.",
+  "payment_description": { "main": "{{short name}}", "both": "{{short name}} + {{add-on name}}" },
+  "email": {
+    "subject": "Your {{short name}}",
+    "text": "G'day{first},\n\nThanks for grabbing the {name}. Here's your own link to it:\n\n{link}\n\nIf it opens inside Facebook, tap the three dots at the top and choose Open in browser.\n\nKeep this email: the link works any time, on any device. Any trouble, just hit reply.\n\nCheers,\nWatty\nBarefoot Fishing Safaris\n"
+  },
+  "kit": { "tags": ["{{Kit tag id: <name> buyer}}"], "addon_tags": ["{{Kit tag id: <add-on> buyer}}"] },
+  "sheet": { "tab": "{{sales log tab name}}", "what_main": "{{short name}}", "what_both": "{{short name}} + {{add-on name}}" },
+  "upsell": { "title": "The Walkabout rod", "text": "7'2\", 10 to 17 lb, extra fast, 4 pieces. Spin and baitcast. Every rod comes with a spare tip.", "href": "/walkabout?utm_source={{id}}&utm_medium=website&utm_campaign=walkabout&utm_content=download-page" },
+  "video_youtube_id": ""
+}

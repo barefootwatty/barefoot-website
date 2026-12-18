@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your download | Barefoot Fishing Safaris</title>
+<meta name="description" content="Your download from Watty's shop, and the place to get your link emailed again.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="assets/fish-icon.png">
+<link rel="stylesheet" href="styles.css?v=49">
+<link rel="canonical" href="https://barefootfishingsafaris.com.au/download">
+<meta property="og:title" content="Your download">
+<meta property="og:image" content="https://barefootfishingsafaris.com.au/assets/img/watty-guide-1600.jpg">
+<!-- Meta Pixel. Purchase is sent once, below, only when the buyer has just come back from Stripe. -->
+<script>
+/* Not loaded at all if this browser said no to the Meta pixel (privacy-policy.html, localStorage "bf-pixel-off"). */
+(function(){ var off = false; try { off = localStorage.getItem('bf-pixel-off') === '1'; } catch (e) {} if (off) return;
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2251866841589597');
+fbq('track', 'PageView');
+})();
+</script>
+<!-- End Meta Pixel -->
+</head>
+<body>
+
+<header class="site">
+  <nav class="nav">
+    <a href="/"><img src="assets/logo-white.png" alt="Barefoot Fishing Safaris"></a>
+  </nav>
+</header>
+
+<!-- The download page for every digital product after the Bite-Time Calendar (the calendar keeps its own page).
+     Stripe sends the buyer here with ?product=<id>&order=<checkout id>; the link email brings them with
+     ?product=<id>&o=&p=&k= (signed). With no order on it (/mydownloads), it is just the "Email me my link" box,
+     which finds every digital product that email bought, the calendar included. See api/_digital.js. -->
+<section class="subhero">
+  <div class="wrap">
+    <p class="eyebrow" id="dl-eyebrow">Watty&rsquo;s shop</p>
+    <h1 id="dl-h1">Thanks. Here&rsquo;s your download.</h1>
+  </div>
+</section>
+
+<section class="cream">
+  <div class="wrap">
+    <p id="dl-wait" style="text-align:center">Getting your downloads ready&hellip;</p>
+    <p id="dl-fail" style="text-align:center" hidden></p>
+    <form id="dl-find" class="dlcard" style="max-width:520px;margin:0 auto;text-align:center" hidden>
+      <h3>Email me my link</h3>
+      <p>Type the email you paid with and your link comes straight to it.</p>
+      <p><input type="email" id="dl-find-email" required autocomplete="email" placeholder="you@example.com" style="width:100%;padding:.7rem;font:inherit;border:1px solid var(--dune);border-radius:var(--radius)"></p>
+      <div class="btns" style="justify-content:center"><button type="submit" class="btn btn-hero" id="dl-find-go">Send my link</button></div>
+      <p id="dl-find-msg" style="margin-top:.8rem" hidden></p>
+    </form>
+    <!-- Shown only inside the Facebook or Instagram app's own browser, which can't save a file or add a calendar to
+         the phone (most buyers come from Meta ads). The script un-hides it. -->
+    <div id="dl-inapp" class="dlcard" style="max-width:720px;margin:0 auto 1rem;text-align:center" hidden>
+      <p><strong>You&rsquo;re inside the Facebook or Instagram app.</strong> It can&rsquo;t save files or add a calendar to your phone. Tap the three dots at the top, choose <strong>Open in browser</strong>, and use the buttons there. The same link is in your email.</p>
+      <div class="btns" style="justify-content:center"><button type="button" class="btn btn-primary" id="dl-copy">Copy this page&rsquo;s link</button></div>
+    </div>
+    <div class="dlgrid" id="dl-files" hidden></div>
+    <p id="dl-note" style="color:var(--slate);font-size:.92rem;text-align:center;margin-top:1rem" hidden>These links come to your email too, so you can open them on any device. Any trouble? Just reply to that email.</p>
+  </div>
+</section>
+
+<!-- UPSELL: the product's settings may name one card (upsell: title, text, href). Shows only once the downloads
+     have loaded, so a buyer with a problem sees the problem, not a sales card. -->
+<section id="dl-upsell" style="padding:clamp(40px,5vw,64px) 0" hidden>
+  <div class="wrap">
+    <div class="storegrid one">
+      <a class="storecard" id="dl-upsell-card" href="/shop">
+        <div class="stcopy">
+          <h3 id="dl-upsell-title"></h3>
+          <p id="dl-upsell-text"></p>
+          <span class="stgo">Have a look &rarr;</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-note">
+      <span>&copy; <span class="copyyear">2026</span><script>document.currentScript.previousSibling.textContent=new Date().getFullYear()</script> Barefoot Fishing Safaris · Coolalinga, Northern Territory · <a href="privacy-policy.html" style="color:inherit">Privacy</a></span>
+      <span>Fish with Watty · 0417 272 871</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var q = new URLSearchParams(location.search);
+  var product = /^[a-z0-9][a-z0-9-]{1,39}$/.test(q.get('product') || '') ? q.get('product') : '';
+  var order = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(q.get('order') || '') ? q.get('order') : '';
+  var help = 'Please try again, or call Watty on 0417 272 871.';
+
+  function fail(msg){ $('#dl-wait').hidden = true; var f = $('#dl-fail'); f.hidden = false; f.textContent = msg; $('#dl-find').hidden = false; }
+  $('#dl-find').addEventListener('submit', function(e){
+    e.preventDefault();
+    var go = $('#dl-find-go'), msg = $('#dl-find-msg');
+    go.disabled = true; msg.hidden = true;
+    fetch('/api/shop' + (product ? '?product=' + product : ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ find: $('#dl-find-email').value }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ msg.textContent = (j && (j.message || j.error)) || help; msg.hidden = false; go.disabled = false; })
+      .catch(function(){ msg.textContent = "Couldn't send just now. " + help; msg.hidden = false; go.disabled = false; });
+  });
+  if (/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent || '')) {
+    $('#dl-inapp').hidden = false;
+    $('#dl-copy').addEventListener('click', function(){
+      var b = this, done = function(){ b.textContent = 'Link copied. Paste it into Safari or Chrome.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, function(){ prompt('Copy this link:', location.href); });
+      else prompt('Copy this link:', location.href);
+    });
+  }
+  // No product or no order on the page (someone came back to find their link): just the find box.
+  if (!product || (!order && !q.get('o'))) { $('#dl-wait').hidden = true; $('#dl-h1').textContent = 'Find your download.'; $('#dl-find').hidden = false; return; }
+
+  function btn(href, text, cls){ var a = document.createElement('a'); a.className = 'btn ' + (cls || 'btn-primary'); a.href = href; a.textContent = text; return a; }
+  function feedButtons(box, url, name){
+    var web = url.replace(/^https:/, 'webcal:');
+    box.appendChild(btn(web, 'iPhone or Mac', 'btn-hero'));
+    box.appendChild(btn('https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(web), 'Google Calendar'));
+    box.appendChild(btn('https://outlook.live.com/calendar/0/addfromweb?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name), 'Outlook'));
+  }
+  function purchase(o){
+    if (!order || typeof fbq !== 'function') return;
+    var key = 'shop-pixel-purchase-' + order;
+    try { if (sessionStorage.getItem(key) === '1' || localStorage.getItem(key) === '1') return; } catch (e) {}
+    fbq('track', 'Purchase', { currency: o.currency || 'AUD', value: o.value, content_name: o.name, content_category: o.shop,
+      content_type: 'product', content_ids: o.content_ids, num_items: o.content_ids.length, order_id: order }, { eventID: order });
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+  }
+  var api = '/api/shop?product=' + product + (order ? '&order=' + encodeURIComponent(order)
+    : '&o=' + encodeURIComponent(q.get('o') || '') + '&p=' + encodeURIComponent(q.get('p') || '') + '&k=' + encodeURIComponent(q.get('k') || ''));
+  var tries = 0;
+  function load(){
+    fetch(api, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+      if (j && j.ok && j.paid === false && order && tries < 5) { tries++; setTimeout(load, 2000); return; }
+      if (!j || !j.ok || !j.paid) { fail((j && j.error) || "We couldn't find that order. Your link is in your email, or type your email below."); return; }
+      if (j.from === 'stripe') purchase(j);
+      if (j.name) { $('#dl-eyebrow').textContent = j.name; document.title = j.name + ' | Barefoot Fishing Safaris'; }
+      var box = $('#dl-files');
+      j.links.files.forEach(function(f){
+        var c = document.createElement('div'); c.className = 'dlcard';
+        var h = document.createElement('h3'); h.textContent = f.label;
+        var b = document.createElement('div'); b.className = 'btns';
+        if (f.kind === 'ics') feedButtons(b, f.url, f.label);
+        else b.appendChild(btn(f.url, f.kind === 'pdf' ? 'Open the PDF' : 'Download', 'btn-hero'));
+        c.appendChild(h); c.appendChild(b); box.appendChild(c);
+      });
+      if (j.upsell && j.upsell.href && j.upsell.title) {
+        $('#dl-upsell-card').href = j.upsell.href; $('#dl-upsell-title').textContent = j.upsell.title;
+        $('#dl-upsell-text').textContent = j.upsell.text || ''; $('#dl-upsell').hidden = false;
+      }
+      $('#dl-wait').hidden = true; box.hidden = false; $('#dl-note').hidden = false;
+    }).catch(function(){ if (tries++ < 3) setTimeout(load, 2000); else fail("Couldn't load your links just now. Refresh in a moment; they're also in your email."); });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ const BB_TAG = "22379675";
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-bbwaitlist-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  for (const f of ["_tracking.js", "stripe-webhook.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
+  for (const f of ["_tracking.js", "_digital.js", "_products.js", "stripe-webhook.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
   const W = await import(pathToFileURL(path.join(dir, "stripe-webhook.js")));
   const btCfg = fs.readFileSync(path.join(root, "assets", "bite-time.json"), "utf8");
 

@@ -12,7 +12,7 @@ const { pathToFileURL } = require("url");
   if (!secret || secret.length < 32) { console.error("Set BITETIME_SECRET (from Vercel) first."); process.exit(1); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-bt-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  for (const f of ["_tracking.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
+  for (const f of ["_tracking.js", "_digital.js", "_products.js", "bite-time.js"]) fs.copyFileSync(path.join(root, "api", f), path.join(dir, f));
   const B = await import(pathToFileURL(path.join(dir, "bite-time.js")));
   const cfg = JSON.parse(fs.readFileSync(path.join(root, "assets/bite-time.json"), "utf8"));
   const want = ["calendar.pdf", "darwin.ics", ...cfg.pack.places.flatMap((p) => [`${p}.pdf`, `${p}.ics`])];
