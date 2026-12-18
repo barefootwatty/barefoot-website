@@ -37,11 +37,15 @@
 //      Kit's delivery email reads that field. The field is set before the tags, so the email never goes out
 //      without the link.
 //   3. Sheet: one row on the "Bite-Time" tab of the same sales log (never the Orders tab), once per order.
+//   4. Email: a short plain email from Watty with the buyer's own link, straight away, through Resend (see
+//      api/bite-time.js, "THE LINK EMAIL"). Once per order: the time it went is kept on the Stripe order
+//      (metadata link_sent_at), so a Stripe retry never sends it twice. If it fails, the order still counts;
+//      the buyer can ask for it again on the thank-you page.
 //   It also uses BITETIME_SECRET (see api/bite-time.js) to make the buyer's links.
 
 import crypto from "node:crypto";
 import { orderSummary, readTouch } from "./_tracking.js";
-import { links as biteTimeLinks } from "./bite-time.js";
+import { links as biteTimeLinks, sendLinkEmail } from "./bite-time.js";
 
 const PIXEL_ID = process.env.META_PIXEL_ID || "2251866841589597";
 const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v25.0"}`;
@@ -86,6 +90,13 @@ async function stripeGet(path) {
   const j = await r.json();
   if (!r.ok) throw new Error(`stripe-${r.status}`);
   return j;
+}
+async function stripePost(path, fields) {
+  const body = Object.entries(fields).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+  const r = await fetch(`https://api.stripe.com/v1${path}`, { method: "POST", body,
+    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" } });
+  if (!r.ok) throw new Error(`stripe-${r.status}`);
+  return r.json();
 }
 
 const sha = (v) => crypto.createHash("sha256").update(v).digest("hex");
@@ -217,6 +228,21 @@ async function toKitBiteTime(s, cfg) {
     if (!r.ok) throw new Error(`kit-tag-${r.status}`);
   }
   return sub.tags.length > 1 ? "yes, both tags" : "yes";
+}
+
+// ---------- 2c. The link email for a Bite-Time order, once per order ----------
+async function toEmailBiteTime(s, cfg) {
+  const secret = process.env.BITETIME_SECRET;
+  if (!secret) throw new Error("no-bitetime-secret");
+  const to = String((s.customer_details || {}).email || "").trim();
+  if (!to) return "no email";
+  // The webhook's copy is a snapshot from the moment of payment: ask Stripe whether a retry already sent it.
+  const fresh = await stripeGet(`/checkout/sessions/${encodeURIComponent(s.id)}`).catch(() => s);
+  if ((fresh.metadata || {}).link_sent_at) return "already sent";
+  // The same link as Kit's field (always the live site).
+  const out = await sendLinkEmail(to, (s.customer_details || {}).name, biteTimeLinks(secret, s.id, biteTimePack(s.metadata), cfg).page);
+  if (out === "sent") await stripePost(`/checkout/sessions/${encodeURIComponent(s.id)}`, { "metadata[link_sent_at]": String(Math.floor(Date.now() / 1000)) }).catch(() => {});
+  return out;
 }
 
 // ---------- 3b. Sales log Sheet, Bite-Time tab ----------
@@ -415,7 +441,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, settings: {
       stripe_signing_secret: has("STRIPE_WEBHOOK_SECRET"), stripe_key: has("STRIPE_SECRET_KEY"), meta: has("META_CAPI_TOKEN"),
       meta_test_mode: has("META_TEST_EVENT_CODE"), kit: has("KIT_API_KEY"), sales_log: has("SALES_LOG_SHEET_ID"),
-      google: has("GOOGLE_WORKLOAD_PROVIDER") && has("GOOGLE_STOCK_READER"), bite_time: has("BITETIME_SECRET") } });
+      google: has("GOOGLE_WORKLOAD_PROVIDER") && has("GOOGLE_STOCK_READER"), bite_time: has("BITETIME_SECRET"), link_email: has("RESEND_API_KEY") } });
   }
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ ok: false }); }
 
@@ -436,7 +462,9 @@ export default async function handler(req, res) {
     const cfg = await settle(biteTimeCfg(req.headers.host));
     const [meta, kit] = await Promise.all([settle(toMeta(s)), cfg.ok ? settle(toKitBiteTime(s, cfg.value)) : Promise.resolve(cfg)]);
     const sheet = await settle(toSheetBiteTime(s, { meta: meta.value, kit: kit.value }, vnote));
-    const result = { shop: "bitetime", meta: meta.value, kit: kit.value, sheet: sheet.value };
+    const email = cfg.ok ? await settle(toEmailBiteTime(s, cfg.value)) : { ok: false, value: cfg.value };
+    if (!email.ok) console.error("stripe-webhook bitetime email", s.id.slice(-6), email.value);
+    const result = { shop: "bitetime", meta: meta.value, kit: kit.value, sheet: sheet.value, email: email.value };
     if (!meta.ok || !kit.ok || !sheet.ok) {
       console.error("stripe-webhook bitetime", s.id.slice(-6), JSON.stringify(result));
       return res.status(500).json({ ok: false, ...result });

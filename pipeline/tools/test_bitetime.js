@@ -81,12 +81,15 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   const row = W.biteTimeRow(paid, { meta: "yes", kit: "yes" });
   ok(row.length === 17 && row[2] === order && row[7] === "Calendar + Location Pack" && row[11] === 26 && row[10] === "launch", "Sheet row");
 
-  const calls = []; let rows = [["Stripe order"]];
+  const calls = [], mails = []; let rows = [["Stripe order"]], sentAt;
   global.fetch = async (url, opt = {}) => {
     url = String(url); calls.push({ url, opt });
     const json = (o, status = 200) => ({ ok: status < 300, status, json: async () => o });
     if (url.endsWith("/assets/bite-time.json")) return json(cfg);
-    if (url.startsWith("https://api.stripe.com/")) return json(paid);
+    if (url.startsWith("https://api.resend.com/")) { mails.push(JSON.parse(opt.body)); return json({ id: "m1" }); }
+    if (url.startsWith("https://api.stripe.com/v1/checkout/sessions?")) return json({ data: [{ ...paid, metadata: { ...paid.metadata, link_sent_at: sentAt } }, { ...paid, id: "cs_test_other_unpaid_123", payment_status: "unpaid" }] });
+    if (url.startsWith("https://api.stripe.com/") && opt.method === "POST") { sentAt = String(Math.floor(Date.now() / 1000)); return json(paid); }
+    if (url.startsWith("https://api.stripe.com/")) return json({ ...paid, metadata: { ...paid.metadata, link_sent_at: sentAt } });
     if (url.startsWith("https://graph.facebook.com/")) return json({ events_received: 1 });
     if (url === "https://api.kit.com/v4/subscribers") return json({ subscriber: { id: 7 } }, 201);
     if (url.startsWith("https://api.kit.com/v4/subscribers/7")) return json({ subscriber: { id: 7 } });
@@ -100,7 +103,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   };
   const whsec = "whsec_test_secret";
   Object.assign(process.env, { STRIPE_WEBHOOK_SECRET: whsec, STRIPE_SECRET_KEY: "sk_test_x", META_CAPI_TOKEN: "t", KIT_API_KEY: "k", BITETIME_SECRET: secret,
-    SALES_LOG_SHEET_ID: "sheet", GOOGLE_WORKLOAD_PROVIDER: "projects/1/locations/global/workloadIdentityPools/p/providers/v", GOOGLE_STOCK_READER: "r@x.iam.gserviceaccount.com" });
+    SALES_LOG_SHEET_ID: "sheet", RESEND_API_KEY: "re_test", GOOGLE_WORKLOAD_PROVIDER: "projects/1/locations/global/workloadIdentityPools/p/providers/v", GOOGLE_STOCK_READER: "r@x.iam.gserviceaccount.com" });
   const sig = (t, b, s) => `t=${t},v1=` + crypto.createHmac("sha256", s).update(`${t}.`).update(b).digest("hex");
   const body = Buffer.from(JSON.stringify({ type: "checkout.session.completed", data: { object: paid } }));
   const run = async (b) => {
@@ -115,8 +118,13 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   ok(kitOrder.join(" ") === "/subscribers /subscribers/7 /tags/27380893/subscribers/7 /tags/27380894/subscribers/7", "Kit: field before tags " + kitOrder.join(" "));
   ok(!calls.some((x) => x.url.includes("/tags/26478287/")), "never tagged Walkabout buyer");
   ok(!calls.some((x) => x.url.includes("/values/Orders")), "never touches the Orders tab");
+  ok(r.out.email === "sent" && mails.length === 1, "link email sent once: " + r.out.email);
+  ok(mails[0] && mails[0].to.join() === "Test.Buyer@Example.com" && mails[0].reply_to === "glenn@barefootfishingsafaris.com.au" && /Watty/.test(mails[0].from), "link email: to the buyer, from and reply to Watty");
+  ok(mails[0] && mails[0].text.includes(B.links(secret, order, true, cfg).page) && mails[0].text.startsWith("G'day Test,"), "link email: the buyer's own page link, first name");
+  ok(sentAt, "the send time is kept on the Stripe order");
   r = await run(body);
   ok(r.out.sheet === "already there" && rows.length === 2, "a Stripe retry never doubles the Sheet");
+  ok(r.out.email === "already sent" && mails.length === 1, "a Stripe retry never sends the link email twice");
   const unpaid = Buffer.from(JSON.stringify({ type: "checkout.session.completed", data: { object: { ...paid, payment_status: "unpaid" } } }));
   r = await run(unpaid);
   ok(r.code === 200 && r.out.ignored, "unpaid ignored");
@@ -130,6 +138,24 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   ok(r.code === 404, "editing p=0 to p=1 is refused");
   r = await call(`o=${order}&p=0&k=${k0}&f=shady.pdf`);
   ok(r.code === 404, "a pack file on a calendar-only link is refused");
+
+  // ---- "Email me my link again" ----
+  const post = async (b) => { const r = res(); await B.default({ method: "POST", url: "/api/bite-time", headers: { host: "preview.example" }, body: b }, r); return r; };
+  r = await post({ find: "not an email" });
+  ok(r.code === 400, "a bad email is refused");
+  r = await post({ find: "Test.Buyer@Example.com" });
+  ok(r.code === 200 && mails.length === 1, "no resend inside 10 minutes of the last one");
+  sentAt = String(Math.floor(Date.now() / 1000) - 3600);
+  r = await post({ find: "Test.Buyer@Example.com" });
+  ok(r.code === 200 && mails.length === 2 && mails[1].text.includes(`o=${order}&p=1&k=${k1}`), "resend: the buyer's own link, paid orders only: " + mails.length);
+  const msgFound = r.out.message;
+  r = await post({ find: "nobody@example.com" });
+  ok(r.out.message === msgFound, "same answer whether or not the email bought");
+  ok(!mails.some((m) => m.text.includes("cs_test_other_unpaid_123")), "an unpaid order never gets a link");
+  const thanks = fs.readFileSync(path.join(root, "bite-time-thanks.html"), "utf8");
+  ok(thanks.includes('id="bt-find"') && thanks.includes("find: $('#bt-find-email').value"), "thank-you page has the Email me my link box");
+  const vj = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  ok(vj.redirects.some((x) => x.source === "/mycalendar" && x.destination === "/bite-time-thanks"), "/mycalendar goes to the find box");
 
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(`bite-time tests: ${passed} passed, ${failed} failed`);

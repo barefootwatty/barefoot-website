@@ -455,6 +455,11 @@
       "permanent": true
     },
     {
+      "source": "/mycalendar",
+      "destination": "/bite-time-thanks",
+      "permanent": false
+    },
+    {
       "source": "/r/bt/:where",
       "destination": "/bite-time-calendar?utm_source=:where&utm_medium=organic&utm_campaign=bite-time",
       "permanent": false

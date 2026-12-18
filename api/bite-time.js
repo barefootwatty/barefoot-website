@@ -8,6 +8,10 @@
 //                                          the buyer came from (link tags, fbclid as Meta's fbc), same as the Walkabout.
 //   GET  /api/bite-time?order=<stripe id>  for the thank-you page: checks with Stripe that it is paid, then gives the
 //                                          value (for the Meta Purchase event) and the buyer's own download links.
+//   POST /api/bite-time {find: email}      "Email me my link again": finds the paid Bite-Time orders for that email in
+//                                          Stripe and sends each one's link to that same address (never shows it on
+//                                          screen). Answers the same whether or not the email bought, so it can't be
+//                                          used to check who bought. One resend per order per 10 minutes.
 //   GET  /bite-time/<order>/<p>/<key>/<file>   (rewritten here in vercel.json) one download or the live phone
 //                                          calendar. <p> is 1 if the Location Pack was bought. <key> is a signature only
 //                                          this server can make, so the links cannot be guessed or edited.
@@ -20,6 +24,14 @@
 //   BITETIME_SECRET    a long random string. Signs the links and unlocks the files. Changing it breaks every link
 //                      already sent and needs the files locked again with the new one.
 //   STRIPE_SECRET_KEY  (shared with the Walkabout shop) test key on Preview, live key on Production.
+//   RESEND_API_KEY     (shared with the enquiry form) sends the link email. Without it no link email goes; the
+//                      thank-you page and Kit still work.
+//
+// THE LINK EMAIL (Dec 2026): about half the buyers never opened Kit's delivery email (Kit stats, 18 Dec), most pay
+// inside Facebook's own browser and lose the thank-you page, and the one email everyone reads is Stripe's receipt,
+// which has no link. So the Stripe webhook now sends a short plain email with the buyer's own link the moment they
+// pay, from Watty's address, through Resend (plain one-to-one mail lands in the main inbox more often than a
+// newsletter-style one), and the thank-you page has an "Email me my link" box for anyone who lost it.
 // GET /api/bite-time?check=1 shows which are set (never their values) and whether the files open.
 
 import crypto from "node:crypto";
@@ -68,6 +80,43 @@ export function links(secret, order, pack, cfg, host = SITE) {
   }
   return out;
 }
+
+// ---------- the link email ----------
+export const FROM = process.env.BITETIME_FROM || "Watty, Barefoot Fishing Safaris <glenn@barefootfishingsafaris.com.au>";
+export const REPLY_TO = "glenn@barefootfishingsafaris.com.au";
+export function linkEmail(name, page) {
+  const first = String(name || "").trim().split(/\s+/)[0];
+  return {
+    subject: "Your 2027 Bite-Time Calendar",
+    text: `G'day${first ? " " + first : ""},
+
+Thanks for grabbing the 2027 Darwin Barra Bite-Time Calendar. Here's your own link. It has the PDF to print and the live link for your phone's calendar:
+
+${page}
+
+If it opens inside Facebook, tap the three dots at the top and choose Open in browser, then use the buttons.
+
+Keep this email: the link works any time, on any device. Any trouble, just hit reply.
+
+Cheers,
+Watty
+Barefoot Fishing Safaris
+`,
+  };
+}
+export async function sendLinkEmail(to, name, page) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return "not set up";
+  const m = linkEmail(name, page);
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [to], reply_to: REPLY_TO, subject: m.subject, text: m.text }),
+  });
+  if (!r.ok) throw new Error(`resend-${r.status}`);
+  return "sent";
+}
+export const emailOk = (e) => typeof e === "string" && e.length <= 200 && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(e);
+export const RESEND_GAP_S = 600;
 
 // ---------- locked files ----------
 export function fileKey(secret) { return crypto.createHash("sha256").update(`bite-time-files|${secret}`).digest(); }
@@ -207,9 +256,39 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return json(res, 405, { ok: false, error: "Method not allowed" }); }
-  if (!ready) return json(res, 503, { ok: false, error: cfg.closed_message });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
+
+  // ----- "Email me my link again" -----
+  if (body && typeof body.find === "string") {
+    const email = body.find.trim();
+    if (!emailOk(email)) return json(res, 400, { ok: false, error: "That email doesn't look right." });
+    const done = { ok: true, message: "If that email bought a calendar, the link is on its way to it now. Check your junk folder too, or email glenn@barefootfishingsafaris.com.au." };
+    if (!process.env.STRIPE_SECRET_KEY || !secret) return json(res, 503, { ok: false, error: "Please email glenn@barefootfishingsafaris.com.au and Watty will send it." });
+    try {
+      const seen = new Set(), found = [];
+      for (const e of [...new Set([email, email.toLowerCase()])]) {
+        const list = await stripe("GET", "/checkout/sessions", { limit: 20, customer_details: { email: e } });
+        for (const s of list.data || []) if (!seen.has(s.id)) { seen.add(s.id); found.push(s); }
+      }
+      const now = Math.floor(Date.now() / 1000);
+      for (const s of found) {
+        const m = s.metadata || {};
+        if (m.shop !== "bitetime" || s.payment_status !== "paid") continue;
+        if (now - (Number(m.link_sent_at) || 0) < RESEND_GAP_S) continue;
+        const pack = /(^|,)pack:/.test(m.items || "");
+        const cd = s.customer_details || {};
+        await sendLinkEmail(String(cd.email || email).trim(), cd.name, links(secret, s.id, pack, cfg, `https://${host}`).page);
+        await stripe("POST", `/checkout/sessions/${encodeURIComponent(s.id)}`, { metadata: { link_sent_at: String(now) } }).catch(() => {});
+      }
+      return json(res, 200, done);
+    } catch (e) {
+      console.error("bite-time find", e.message);
+      return json(res, 502, { ok: false, error: "Couldn't send it just now. Please email glenn@barefootfishingsafaris.com.au and Watty will send it." });
+    }
+  }
+
+  if (!ready) return json(res, 503, { ok: false, error: cfg.closed_message });
   const source = sourceMetadata(body || {}, req);
   try {
     const session = await stripe("POST", "/checkout/sessions", checkoutParams(cfg, body || {}, source, `https://${host}`));

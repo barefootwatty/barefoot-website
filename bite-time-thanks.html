@@ -48,6 +48,15 @@ fbq('track', 'PageView');
   <div class="wrap">
     <p id="bt-wait" style="text-align:center">Getting your downloads ready&hellip;</p>
     <p id="bt-fail" style="text-align:center" hidden></p>
+    <!-- "Email me my link": shown when this page has no order on it or the order can't be found. The link only ever
+         goes to the email that paid; the page never shows it. See api/bite-time.js. -->
+    <form id="bt-find" class="dlcard" style="max-width:520px;margin:0 auto;text-align:center" hidden>
+      <h3>Email me my link</h3>
+      <p>Type the email you paid with and your calendar link comes straight to it.</p>
+      <p><input type="email" id="bt-find-email" required autocomplete="email" placeholder="you@example.com" style="width:100%;padding:.7rem;font:inherit;border:1px solid var(--dune);border-radius:var(--radius)"></p>
+      <div class="btns" style="justify-content:center"><button type="submit" class="btn btn-hero" id="bt-find-go">Send my link</button></div>
+      <p id="bt-find-msg" style="margin-top:.8rem" hidden></p>
+    </form>
     <!-- Shown only inside the Facebook or Instagram app's own browser, which can't save a PDF or add a calendar to
          the phone (most Bite-Time buyers come from Meta ads, Dec 2026). The script un-hides it. -->
     <div id="bt-inapp" class="dlcard" style="max-width:720px;margin:0 auto 1rem;text-align:center" hidden>
@@ -121,7 +130,16 @@ fbq('track', 'PageView');
   var api = order ? '/api/bite-time?order=' + encodeURIComponent(order)
     : '/api/bite-time?o=' + encodeURIComponent(q.get('o') || '') + '&p=' + encodeURIComponent(q.get('p') || '') + '&k=' + encodeURIComponent(q.get('k') || '');
 
-  function fail(msg){ $('#bt-wait').hidden = true; var f = $('#bt-fail'); f.hidden = false; f.textContent = msg; }
+  function fail(msg){ $('#bt-wait').hidden = true; var f = $('#bt-fail'); f.hidden = false; f.textContent = msg; $('#bt-find').hidden = false; }
+  $('#bt-find').addEventListener('submit', function(e){
+    e.preventDefault();
+    var go = $('#bt-find-go'), msg = $('#bt-find-msg');
+    go.disabled = true; msg.hidden = true;
+    fetch('/api/bite-time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ find: $('#bt-find-email').value }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ msg.textContent = (j && (j.message || j.error)) || 'Please email glenn@barefootfishingsafaris.com.au.'; msg.hidden = false; go.disabled = false; })
+      .catch(function(){ msg.textContent = "Couldn't send just now. Please email glenn@barefootfishingsafaris.com.au."; msg.hidden = false; go.disabled = false; });
+  });
   function btn(href, text, cls){ var a = document.createElement('a'); a.className = 'btn ' + (cls || 'btn-primary'); a.href = href; a.textContent = text; return a; }
   function feedButtons(box, url, name, quiet){
     var web = url.replace(/^https:/, 'webcal:');
@@ -148,6 +166,8 @@ fbq('track', 'PageView');
     });
   }
   var tries = 0;
+  // No order on the page at all (someone came back to find their link): just the "Email me my link" box.
+  if (!order && !q.get('o')) { $('#bt-wait').hidden = true; $('#bt-h1').textContent = 'Find your calendar.'; $('#bt-find').hidden = false; return; }
   function load(){
     fetch(api, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
       if (j && j.ok && j.paid === false && order && tries < 5) { tries++; setTimeout(load, 2000); return; }
