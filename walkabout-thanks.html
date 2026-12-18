@@ -51,7 +51,7 @@ fbq('track', 'PageView');
     var send = function(o){
       if (sent) return;
       sent = true;
-      var data = {currency: 'AUD', content_name: 'Walkabout'};
+      var data = {currency: 'AUD', content_name: 'Walkabout', content_category: deposit ? 'walkabout-waitlist' : 'walkabout'};
       if (o && o.ok) {
         data.value = o.value; data.currency = o.currency || 'AUD';
         if (o.content_ids && o.content_ids.length) {
@@ -114,7 +114,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
         <li>Every rod is checked in Darwin before it&rsquo;s posted, and goes out with its spare tip.</li>
         <!-- A line marked data-until is temporary: it is built hidden and the script below shows it only until that time (Darwin) has passed. -->
         <li data-until="2026-12-10T23:59:59+09:30" hidden>Orders post between 8 and 10 December.</li>
-        <li data-until="2027-01-04T00:00:00+09:30" hidden>Friday 18 December is the last post for the year. Orders after that post on Monday 4 January.</li>
+        <li data-until="2027-01-04T00:00:00+09:30" hidden>Holiday posting: orders placed from 18 December go in the post on Monday 4 January.</li>
         <li>You&rsquo;ll get an email when it&rsquo;s on its way.</li>
         <li>If you bought a rod, your 2027 Darwin Barra Bite-Time Calendar comes by email.</li>
         <li>If you ticked the Barra Brain box, you&rsquo;re on the waitlist. <a href="barra-brain.html">What Barra Brain actually is</a>.</li>

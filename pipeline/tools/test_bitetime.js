@@ -27,7 +27,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   ok(p.launch && p.calendar === 1900 && p.pack === 700, "launch price $19 + $7 pack before the end");
   p = B.priceNow(cfg, launchEnd + 1000);
   ok(!p.launch && p.calendar === 2700, "full price $27 after the launch ends");
-  ok(cfg.calendar.launch_ends === "2027-01-31T23:59:59+09:30", "launch ends at the end of 31 Jan, Darwin time");
+  ok(cfg.calendar.launch_ends === "2026-12-31T23:59:59+09:30", "launch ends at the end of 31 Dec 2026, Darwin time (GW, 18 Dec 2026: was 31 Jan)");
   const head = fs.readFileSync(path.join(root, "bite-time-calendar.html"), "utf8");
   ok(head.includes(`Date.parse('${cfg.calendar.launch_ends}')`) && head.includes(`Date.parse('${cfg.christmas_until}')`), "page head dates match the settings");
 

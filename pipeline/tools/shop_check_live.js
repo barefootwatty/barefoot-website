@@ -22,7 +22,7 @@ const ok = (cond, label, extra) => { if (!cond) fails++; console.log((cond ? 'PA
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const EXPRESS_LINE = 'Order by 17 December with Express Post for Christmas.', LAST_POST = 'Friday 18 December is the last post for the year.';
-const BREAK_LINE = 'Orders from now on post on Monday 4 January.';
+const BREAK_LINE = 'Holiday posting: orders placed from 18 December go in the post on Monday 4 January.';
 const pastWords = (express) => { const l = express ? EXPRESS_LINE : BREAK_LINE; return { line: l, extra: express ? [LAST_POST] : [], heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.\n' + l + (express ? '\n' + LAST_POST : ''), strip: 'STILL ON SALE. ' + l }; };
 let PAST = pastWords(true);
 const SETTLED = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.', strip: 'STILL ON SALE.' };
@@ -30,7 +30,7 @@ const FOUNDING_LINE = 'The Founding hundred have sold.';
 const XMAS = { heading: 'Get one in time for Christmas.', note: 'Order by Monday 7 December for Christmas.',
   ship: 'The rods are in Darwin and every one is checked before it ships.\nOrder by Monday 7 December for Parcel Post before Christmas.\nOrders post between 8 and 10 December.' };
 const POST_LINE = 'Orders post between 8 and 10 December.', POST_UNTIL = Date.parse('2026-12-10T23:59:59+09:30');
-const LAST_LINE = 'Friday 18 December is the last post for the year. Orders after that post on Monday 4 January.', LAST_UNTIL = Date.parse('2027-01-04T00:00:00+09:30');
+const LAST_LINE = 'Holiday posting: orders placed from 18 December go in the post on Monday 4 January.', LAST_UNTIL = Date.parse('2027-01-04T00:00:00+09:30');
 
 const WATCH = () => {
   window.__seen = {};

@@ -346,14 +346,17 @@ function waitlistPrice(shop, sku) {
 const dollars = (c) => "$" + (c % 100 ? (c / 100).toFixed(2) : c / 100);
 
 // The line beside the Pay button on the Stripe page ("checkout_notes" in walkabout-shop.json). Plain words, no links.
-function checkoutNote(shop) {
+// Orders with no rod (clothing only) get a step's "no_rod_text" if it has one, and nothing otherwise.
+export function checkoutNote(shop, hasRod = true, now = Date.now()) {
   const n = shop.checkout_notes;
   if (!n) return "";
   for (const step of Array.isArray(n.steps) ? n.steps : []) {
     const until = Date.parse((step && step.until) || "");
-    if (step && step.text && !Number.isNaN(until) && Date.now() < until) return String(step.text).slice(0, 1000);
+    if (!step || Number.isNaN(until) || now >= until) continue;
+    const text = hasRod ? step.text : step.no_rod_text;
+    return text ? String(text).slice(0, 1000) : "";
   }
-  return n.after ? String(n.after).slice(0, 1000) : "";
+  return hasRod && n.after ? String(n.after).slice(0, 1000) : "";
 }
 
 // Reel covers (GW, 8 Dec 2026): one Barefoot baitcaster reel cover with every baitcast rod, none with a spin rod.
@@ -591,7 +594,7 @@ export default async function handler(req, res) {
     // pipeline/README.md). A code comes off rods only, never clothing or postage. Deposits never take a code.
     allow_promotion_codes: true,
   };
-  const note = rodCount > 0 ? checkoutNote(shop) : "";
+  const note = checkoutNote(shop, rodCount > 0);
   if (note) params.custom_text = { submit: { message: note } };
 
   try {

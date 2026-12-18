@@ -23,11 +23,11 @@
   // was) and in the shipping answer. walkabout.html is built with the lasting words, so they are written there too:
   // change both places.
   // afterXmas() (GW, 8 Dec 2026: last post from Darwin is Friday 18 December, then nothing until Monday 4 January)
-  // is EXPRESS_XMAS until "express_order_by", then POST_BREAK. It takes itself down at "christmas_words_end"
+  // is EXPRESS_XMAS until "express_order_by", then POST_BREAK (GW's holiday posting note, 18 Dec 2026). It takes itself down at "christmas_words_end"
   // (posting starts again): from then on the strip just says "Still on sale.", the line under the heading goes,
   // and the shipping answer keeps its first line only.
   var EXPRESS_XMAS = 'Order by 17 December with Express Post for Christmas.';
-  var POST_BREAK = 'Orders from now on post on Monday 4 January.';
+  var POST_BREAK = 'Holiday posting: orders placed from 18 December go in the post on Monday 4 January.';
   function beforeChristmas(){ return Date.now() < Date.parse(shop && shop.christmas_order_by || ''); }
   function expressOn(){ return Date.now() < Date.parse(shop && shop.express_order_by || ''); }
   function christmasWordsOn(){ return !(Date.now() >= Date.parse(shop && shop.christmas_words_end || '')); }

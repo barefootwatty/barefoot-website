@@ -114,7 +114,10 @@ export function metaEvent(s, nowS = Math.floor(Date.now() / 1000)) {
   if (m.fbc) user.fbc = m.fbc;
   if (m.fbp) user.fbp = m.fbp;
   const bt = m.shop === "bitetime";
-  const custom = { currency: sum.currency, value: sum.value, order_id: s.id, content_name: bt ? "Bite-Time Calendar" : "Walkabout" };
+  // value is what the buyer paid for this order (Stripe amount_total, in cents, / 100). content_category is the shop
+  // ("bitetime" or "walkabout"), the same on the thanks pages' pixel events, so each shop's sales can be told apart.
+  const custom = { currency: sum.currency, value: sum.value, order_id: s.id, content_name: bt ? "Bite-Time Calendar" : "Walkabout",
+    content_category: bt ? "bitetime" : String(m.shop || "walkabout") };
   if (bt) {
     const ids = biteTimeIds(m);
     Object.assign(custom, { content_ids: ids, contents: ids.map((id) => ({ id, quantity: 1 })), content_type: "product", num_items: ids.length });

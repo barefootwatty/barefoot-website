@@ -39,7 +39,7 @@ const BOXING = '2027-01-05T09:00:00+09:30';       // past "christmas_words_end" 
 // AFTER_LINE in the strip at the top, in the clock's spot under the heading and in the shipping answer.
 const AFTER_LINE = 'Order by 17 December with Express Post for Christmas.';   // until express_order_by
 const LAST_POST = 'Friday 18 December is the last post for the year.';         // shipping answer only, same window
-const BREAK_LINE = 'Orders from now on post on Monday 4 January.';             // from express_order_by to christmas_words_end
+const BREAK_LINE = 'Holiday posting: orders placed from 18 December go in the post on Monday 4 January.';             // from express_order_by to christmas_words_end
 const LASTING = { heading: 'The Walkabout is still on sale.', note: 'Every rod comes with a spare tip.', ship: 'The rods are in Darwin and every one is checked before it ships.' };
 const PAST = { heading: LASTING.heading, note: LASTING.note, ship: LASTING.ship + '\n' + AFTER_LINE + '\n' + LAST_POST, strip: 'STILL ON SALE. ' + AFTER_LINE };
 const PAST_BREAK = { heading: LASTING.heading, note: LASTING.note, ship: LASTING.ship + '\n' + BREAK_LINE, strip: 'STILL ON SALE. ' + BREAK_LINE };
@@ -492,7 +492,7 @@ const WIDTHS = [['phone-375', { viewport: { width: 375, height: 760 }, deviceSca
   {
     const order = async (page) => (await page.locator('#next-order li').evaluateAll(els => els.filter(e => !e.hidden).map(e => e.textContent.trim())));
     const POST = 'Orders post between 8 and 10 December.';
-    const LAST = 'Friday 18 December is the last post for the year. Orders after that post on Monday 4 January.';
+    const LAST = 'Holiday posting: orders placed from 18 December go in the post on Monday 4 January.';
     for (const [name, opts] of WIDTHS) {
       const { ctx, page } = await newPage(browser, Object.assign({ reducedMotion: 'reduce' }, opts), fail());
       await page.clock.install({ time: new Date(BEFORE) });

@@ -133,7 +133,7 @@ fbq('track', 'PageView');
     if (!order || typeof fbq !== 'function') return;
     var key = 'bitetime-pixel-purchase-' + order;
     try { if (sessionStorage.getItem(key) === '1' || localStorage.getItem(key) === '1') return; } catch (e) {}
-    var data = { currency: 'AUD', content_name: 'Bite-Time Calendar', content_type: 'product', order_id: order };
+    var data = { currency: 'AUD', content_name: 'Bite-Time Calendar', content_category: 'bitetime', content_type: 'product', order_id: order };
     if (o && o.ok && o.paid) { data.value = o.value; data.currency = o.currency || 'AUD'; data.content_ids = o.content_ids; data.num_items = o.content_ids.length; }
     fbq('track', 'Purchase', data, { eventID: order });
     try { localStorage.setItem(key, '1'); } catch (e) {}
