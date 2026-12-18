@@ -39,7 +39,7 @@ operators. That covers files, commit messages and branch names.
   GW links to check. If it says the team is not authorised, send GW the
   one-tap approval link it offers. Don't rename the team's web address: the
   Walkabout shop's Google stock link is tied to it.
-- GW's Mac has a working copy at `~/Claude/Projects/Barefoot Website Rebuild/`
+- GW's Mac has a working copy at `~/Claude/Barefoot Fishing Safaris/Barefoot Website Rebuild/`
   (`site/` = this repo, plus `tools/` and `transcripts-master/`). A Drive backup
   sits in "Barefoot Fishing website build 2025 / project-backup". **This repo
   copy of the tools is the one to use and edit.** If the Mac copy differs, the
