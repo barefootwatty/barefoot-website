@@ -85,6 +85,7 @@ Top End
 Northern Territory
 Territory
 Australia
+Gunn Point
 
 # --- KNOWN TRANSCRIBER MANGLINGS ---------------------------------------
 # Left of the arrow is what the transcriber produces; right is correct.
@@ -123,3 +124,4 @@ Buino Harvest -> Bynoe Harbour
 Buino -> Bynoe
 Crabcore -> Crab Claw
 Nuneham -> Noonamah
+Gunpoint -> Gunn Point
