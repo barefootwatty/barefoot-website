@@ -125,6 +125,16 @@ function fakeRes() {
   ok(!JSON.stringify(res.body).includes("capi"), "level=ad: token never in the answer");
   ok(adAsked.length === 4 && adAsked[0].includes("act_2258776810906068/insights"), "level=ad: the figures, then each ad once");
 
+  // ---------- list=ads ----------
+  const listFetch = async (url) => ({ ok: true, status: 200, json: async () => ({ data: url.includes("/campaigns?") ? [{ id: "7", name: "Bite-Time v2" }, { id: "8", name: "Walkabout" }]
+    : [{ ...linkAd(LINK, "utm_source=meta&utm_medium=paid&utm_campaign=bite-time&utm_content=tweet"), effective_status: "ACTIVE", adset: { name: "Jan", start_time: "2027-01-01T00:00:00+0930" } }, { ...linkAd(LINK, ""), effective_status: "PAUSED" }] }) });
+  res = fakeRes();
+  await A.default({ method: "GET", query: { key: "k123", list: "ads" } }, res, { env, fetchFn: listFetch });
+  ok(res.code === 200 && res.body.ads.length === 1 && res.body.ads[0].tag === "tweet" && res.body.ads[0].medium === "paid" && !("amount" in res.body.ads[0]), "list=ads: ads on or to come, with their tags");
+  res = fakeRes();
+  await A.default({ method: "GET", query: { list: "ads" } }, res, { env, fetchFn: listFetch });
+  ok(res.code === 403, "list=ads: needs the key");
+
   const before = adAsked.length;
   for (const key of [undefined, "wrong"]) {
     res = fakeRes();

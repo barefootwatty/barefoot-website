@@ -8,6 +8,7 @@
 //   /api/ad-spend?key=...&match=Walkabout      the same for another campaign name
 //   /api/ad-spend?key=...&since=2026-12-14     from another start date (default: the calendar launch)
 //   /api/ad-spend?key=...&level=ad             one row per day per ad, with the ad's tag (see "BY AD" below)
+//   /api/ad-spend?key=...&list=ads             every ad on now or still to start, with its link tags (no figures)
 //   /api/ad-spend?check=1                      whether the settings are there and Meta answers (no figures)
 //
 // SETUP (environment variables in the Vercel dashboard, never in this repo):
@@ -69,6 +70,8 @@ export function toRows(data, match) {
 // ---------- level=ad ----------
 const CALENDAR_PURCHASE = "offsite_conversion.custom.1581642663981575"; // Meta custom conversion "Calendar purchase"
 
+const AD_FIELDS = "id,name,effective_status,adset{id,name,start_time},campaign{id,name},creative{url_tags,link_url,object_url,object_story_spec,asset_feed_spec}";
+
 // The same tidy-up the website does to a link tag: clip() in assets/walkabout-source.js.
 const clipTag = (v) => String(v || "").replace(/[^\w .:\/@+~-]/g, "").trim().slice(0, 60);
 
@@ -90,13 +93,14 @@ export function adLinks(creative) {
 // The t= the website records for a click on this ad: utm_content from the ad's URL parameters, else from the link itself.
 // Where both have one, the URL parameters win. A copied ad keeps the old ad's tag in its link, and its buyers' orders
 // carry the URL parameters' tag (checked against the calendar orders, Dec 2026). Meta's {{ad.name}} style words are filled in.
-export function adTag(ad) {
+export function adTag(ad) { return adUtm(ad, "utm_content"); }
+export function adUtm(ad, key) {
   const a = ad || {}, c = a.creative || {};
   const fill = { "ad.name": a.name, "ad.id": a.id, "adset.name": a.adset && a.adset.name, "adset.id": a.adset && a.adset.id,
     "campaign.name": a.campaign && a.campaign.name, "campaign.id": a.campaign && a.campaign.id };
   const query = (link) => { const bare = link.split("#")[0], i = bare.indexOf("?"); return i < 0 ? "" : bare.slice(i + 1); };
   for (const part of [String(c.url_tags || "").replace(/^[?&]+/, ""), ...adLinks(c).map(query)]) {
-    const raw = new URLSearchParams(part).get("utm_content") || "";
+    const raw = new URLSearchParams(part).get(key) || "";
     const tag = clipTag(raw.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (k in fill ? fill[k] || "" : m)));
     if (tag) return tag;
   }
@@ -143,10 +147,28 @@ async function byAd({ account, token, since, until, match, fetchFn = fetch }) {
   // The ads behind those rows, on or off, each looked up on its own, ten at a time.
   const ids = [...new Set(data.map((r) => String(r.ad_id || "")).filter((v) => /^\d+$/.test(v)))], tags = {};
   const q = new URLSearchParams({ access_token: token,
-    fields: "id,name,adset{id,name},campaign{id,name},creative{url_tags,link_url,object_url,object_story_spec,asset_feed_spec}" });
+    fields: AD_FIELDS });
   for (let i = 0; i < ids.length; i += 10)
     await Promise.all(ids.slice(i, i + 10).map(async (id) => { tags[id] = adTag(await askMeta(`${GRAPH}/${id}?${q}`, fetchFn)); }));
   return toAdRows(data, match, tags);
+}
+
+// Every ad on now or still to start (paused and finished ones are left out), with the four link tags a buyer from it carries.
+async function listAds({ account, token, match, fetchFn = fetch }) {
+  const camps = (await pages(`${GRAPH}/${account}/campaigns?${new URLSearchParams({ fields: "id,name", limit: "200", access_token: token })}`, fetchFn))
+    .filter((c) => String(c.name || "").toLowerCase().includes(match.toLowerCase()));
+  const out = [];
+  for (const c of camps) {
+    const ads = await pages(`${GRAPH}/${c.id}/ads?${new URLSearchParams({ fields: AD_FIELDS, limit: "50", access_token: token })}`, fetchFn);
+    for (const ad of ads) {
+      const status = String(ad.effective_status || "");
+      if (/PAUSED|ARCHIVED|DELETED/.test(status)) continue;
+      const set = ad.adset || {};
+      out.push({ campaign: c.name, ad_set: set.name || "", starts: set.start_time || "", status, ad: ad.name || "", ad_id: String(ad.id || ""),
+        source: adUtm(ad, "utm_source"), medium: adUtm(ad, "utm_medium"), utm_campaign: adUtm(ad, "utm_campaign"), tag: adTag(ad) });
+    }
+  }
+  return out.sort((a, b) => a.starts.localeCompare(b.starts) || a.ad.localeCompare(b.ad));
 }
 
 async function insights({ account, token, since, until, match, fetchFn = fetch }) {
@@ -212,6 +234,7 @@ export default async function handler(req, res, deps = {}) {
   if (since > until) return json(res, 400, { ok: false, error: "Start date is in the future" });
 
   try {
+    if (q.list === "ads") return json(res, 200, { ok: true, list: "ads", match, ads: await listAds({ account, token, match, fetchFn: deps.fetchFn }) });
     if (q.level === "ad") {
       const rows = await byAd({ account, token, since, until, match, fetchFn: deps.fetchFn });
       const total = Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100;
