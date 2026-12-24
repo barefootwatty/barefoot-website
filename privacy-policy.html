@@ -69,11 +69,12 @@
 
   <h2>What this website collects</h2>
   <ul>
-    <li><strong>Nothing automatically, with one exception.</strong> No analytics trackers, no advertising pixels and no tracking cookies anywhere but the Walkabout pages.</li>
-    <li><strong>The Walkabout pages</strong> use the Meta pixel to measure our Facebook and Instagram ads. It tells Meta which Walkabout pages you looked at, what you put in your order and, if you buy, what the order was worth. Meta sets its own cookies to do this. <a href="#" role="button" id="pixel-off" hidden>Turn the Meta pixel off for this browser</a><span id="pixel-off-done" hidden>The Meta pixel is off for this browser.</span></li>
-    <li><strong>When you buy a Walkabout,</strong> our website also tells Meta about the sale directly, so we can tell which ads work. Your email, phone, name and postal address are scrambled (hashed) first, so Meta can match them to an account but can't read them. Your internet address and browser type go too. If you've turned the Meta pixel off, nothing is sent. Meta is based overseas, and what it does with this is covered by <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta's privacy policy</a>.</li>
-    <li><strong>Where you came from.</strong> The Walkabout pages remember, in your own browser, which link or website brought you there (for example an Instagram post or one of our emails). If you order, that goes with your order so we know which posts and ads are worth doing. It never includes anything you typed.</li>
-    <li><strong>Walkabout payments</strong> are handled by Stripe, which keeps your name, email, phone, postal address and card details (we never see your card). Stripe is based overseas. We keep a sales log of what was bought and where the buyer came from, with no names in it. Buyers are added to our Kit email list for setup tips and warranty news, and every email has a working unsubscribe link.</li>
+    <li><strong>Nothing automatically, with one exception.</strong> No analytics trackers, no advertising pixels and no tracking cookies anywhere but our shop pages: the Walkabout pages, the Bite-Time Calendar pages and the pages you download from.</li>
+    <li><strong>The shop pages</strong> use the Meta pixel to measure our Facebook and Instagram ads. It tells Meta which of those pages you looked at, what you put in your order and, if you buy, what the order was worth. Meta sets its own cookies to do this. <a href="#" role="button" id="pixel-off" hidden>Turn the Meta pixel, our cookie and the page counts off for this browser</a><span id="pixel-off-done" hidden>The Meta pixel, our cookie and the page counts are off for this browser.</span></li>
+    <li><strong>When you buy from the shop,</strong> our website also tells Meta about the sale directly, so we can tell which ads work. The name, email, phone and address details you gave at the checkout are scrambled (hashed) first, so Meta can match them to an account but can't read them. Your internet address and browser type go too. If you've turned the Meta pixel off, nothing is sent. Meta is based overseas, and what it does with this is covered by <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta's privacy policy</a>.</li>
+    <li><strong>Where you came from.</strong> The shop pages remember, in your own browser, which link, ad or website brought you there (for example an Instagram post or one of our emails). It's kept for 90 days, partly in a cookie of our own that other websites can't read. If you order, it goes with your order so we know which posts and ads are worth doing. It never includes anything you typed.</li>
+    <li><strong>Page counts.</strong> The Bite-Time Calendar page counts how many people visit, how far down they scroll and how many tap the Buy button, added up by day and by ad. The counts don't record who you are.</li>
+    <li><strong>Shop payments</strong> are handled by Stripe, which keeps the details you give at the checkout, including your card (we never see your card number). Your internet address and browser type are kept with the order too. Stripe is based overseas. We keep a private sales log of who bought what and where they came from. Buyers are added to Kit, our email service, and every email from it has a working unsubscribe link. If you buy a download, your link is emailed to you through Resend, our email delivery service.</li>
     <li><strong>Walkabout warranty registrations</strong> come to Watty by email and are kept as your warranty record. They aren't added to a mailing list or shared with Meta.</li>
     <li><strong>Enquiry forms</strong> send us exactly what you typed &mdash; your name, email, and whatever trip details you filled in &mdash; and nothing else. It arrives as an email in our inbox, delivered by Resend, our email delivery service. We use it to answer you. We don't add you to any mailing list off the back of an enquiry.</li>
     <li><strong>Free guide sign-ups</strong> (like the Black Books, the tides cheat sheet or newsletters) are delivered through Kit, our email service. Your name and email go to Kit so we can send you the guide and the occasional fishing update. Unsubscribe links are in every email and they work.</li>
@@ -127,15 +128,17 @@
 </script>
 
 <script>
-/* The Meta pixel opt-out. The Walkabout pages only load the pixel when this browser hasn't said no
-   (localStorage "bf-pixel-off" = "1"), and the checkout then sends nothing to Meta either (assets/walkabout-source.js). */
+/* The Meta pixel opt-out. The shop pages only load the pixel when this browser hasn't said no
+   (localStorage "bf-pixel-off" = "1"). The checkout then sends nothing to Meta either, our own cookie (bf_src,
+   assets/walkabout-source.js) is not set, and the page counts (assets/page-stats.js) are not sent. Saying no also
+   removes the bf_src cookie if it is already there. */
 (function(){
   try {
     var b = document.getElementById('pixel-off'), d = document.getElementById('pixel-off-done');
     if (!b || !d) return;
     var off = function(){ return localStorage.getItem('bf-pixel-off') === '1'; };
     var show = function(){ b.hidden = off(); d.hidden = !off(); };
-    b.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.setItem('bf-pixel-off', '1'); } catch (e) {} show(); });
+    b.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.setItem('bf-pixel-off', '1'); } catch (e) {} document.cookie = 'bf_src=; Max-Age=0; Path=/; SameSite=Lax; Secure'; show(); });
     show();
   } catch (e) {}
 })();
