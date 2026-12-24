@@ -6,11 +6,11 @@
 <title>2027 Darwin Barra Bite-Time Calendar | Barefoot</title>
 <meta name="description" content="Every Darwin tide of 2027 drawn day by day, with the bite periods shaded on it. A PDF to print and a live link for your phone. From Top End guide Watty.">
 <link rel="icon" type="image/png" href="assets/fish-icon.png">
-<!-- Timed price, no flash: from 1 Jan 2027, midnight Darwin time (calendar.launch_ends in assets/bite-time.json) the page shows the full price,
+<!-- Timed price, no flash: the launch price ended 24 Dec 2026 (GW brought it forward from 1 Jan; calendar.launch_ends in assets/bite-time.json) the page shows the full price,
      and after Christmas the gift line gives way to "2027 starts now". The checkout charges whatever the server says,
      so if this script and the settings ever disagree, the charge is still right. Keep these two dates in step with the settings. -->
 <script>(function(){var n=Date.now(),c=document.documentElement.classList;
-if(n>Date.parse('2026-12-31T23:59:59+09:30'))c.add('qy-full');
+if(n>Date.parse('2026-12-24T10:30:00+09:30'))c.add('qy-full');
 if(n>Date.parse('2026-12-24T23:59:59+09:30'))c.add('qy-xdone');})();</script>
 <link rel="stylesheet" href="styles.css?v=51">
 <link rel="canonical" href="https://barefootfishingsafaris.com.au/bite-time-calendar">
@@ -52,12 +52,9 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
  "description": "Every day of 2027 drawn as the Darwin tide runs, with every major and minor bite period shaded on it. A PDF to print and a live link that puts it in your phone's calendar.",
  "image": "https://barefootfishingsafaris.com.au/assets/img/bite-time-calendar-1600.jpg",
  "brand": {"@type": "Brand", "name": "Barefoot Fishing Safaris"},
- "offers": {"@type": "Offer", "url": "https://barefootfishingsafaris.com.au/bite-time-calendar", "priceCurrency": "AUD", "price": "19.00", "priceValidUntil": "2026-12-31", "availability": "https://schema.org/InStock"}
+ "offers": {"@type": "Offer", "url": "https://barefootfishingsafaris.com.au/bite-time-calendar", "priceCurrency": "AUD", "price": "27.00", "availability": "https://schema.org/InStock"}
 }
 </script>
-<!-- From the price switch the Product block above says the full price, so search engines read the same as the page. -->
-<script>(function(){if(!document.documentElement.classList.contains('qy-full'))return;
-var s=document.currentScript.previousElementSibling;try{var d=JSON.parse(s.textContent);d.offers.price='27.00';delete d.offers.priceValidUntil;s.textContent=JSON.stringify(d);}catch(e){}})();</script>
 </head>
 <body class="has-qybar" data-pixel-view>
 
@@ -79,8 +76,7 @@ var s=document.currentScript.previousElementSibling;try{var d=JSON.parse(s.textC
       <p class="xmas" data-qy-xmas>A Christmas present that&rsquo;s never late: it downloads straight away, ready to print or pass on.</p>
       <p class="xmas" data-qy-after-xmas>2027 starts now. Get it in your phone before the first trip.</p>
       <div class="qyprice">
-        <b><span class="qy-l">$19</span><span class="qy-f">$27</span></b>
-        <small data-qy-launch>$19 until 31 December, $27 from 1 January.</small>
+        <b><span class="qy-l">$27</span><span class="qy-f">$27</span></b>
       </div>
       <a class="btn btn-hero" href="#buy">Get the calendar</a>
       <p class="qyfine">A PDF to print and a live link for your phone. Not happy within 30 days? Your money back.</p>
@@ -227,13 +223,13 @@ var s=document.currentScript.previousElementSibling;try{var d=JSON.parse(s.textC
   <div class="wrap">
     <div class="qybuy">
       <h3>2027 Darwin Barra Bite-Time Calendar</h3>
-      <div class="row"><span>The calendar: PDF to print and a live link for your phone</span><b data-bt-cal><span class="qy-l">$19</span><span class="qy-f">$27</span></b></div>
+      <div class="row"><span>The calendar: PDF to print and a live link for your phone</span><b data-bt-cal><span class="qy-l">$27</span><span class="qy-f">$27</span></b></div>
       <label class="add">
         <input type="checkbox" id="bt-pack">
         <span><b>Add the Location Pack: Shady Camp, the Daly and the South Alligator. <span data-bt-pack>$7</span></b>
           <small>The same calendar redrawn for each spot, with the times moved by the NT Government&rsquo;s official figures.</small></span>
       </label>
-      <div class="total"><span>Total</span><span data-bt-total><span class="qy-l">$19</span><span class="qy-f">$27</span></span></div>
+      <div class="total"><span>Total</span><span data-bt-total><span class="qy-l">$27</span><span class="qy-f">$27</span></span></div>
       <button type="button" class="btn btn-hero" id="bt-go">Get the calendar</button>
       <!-- The second ask: shown once, only if the box is not ticked when the button is pressed (assets/bite-time.js). -->
       <div class="offer" id="bt-offer" hidden>
@@ -267,7 +263,7 @@ var s=document.currentScript.previousElementSibling;try{var d=JSON.parse(s.textC
 
 <!-- Phone-only buy bar. -->
 <div class="qybar" aria-hidden="false">
-  <b><span class="qy-l">$19</span><span class="qy-f">$27</span></b>
+  <b><span class="qy-l">$27</span><span class="qy-f">$27</span></b>
   <a class="btn btn-hero" href="#buy">Get the calendar</a>
 </div>
 

@@ -38,16 +38,18 @@ const at = (t) => { Date.now = () => t; };
   const shop = JSON.parse(read("assets/walkabout-shop.json"));
 
   // ======================= JOB 1: the calendar price =======================
-  const BEFORE = darwin("2026-12-31T23:59:00"), AFTER = darwin("2027-01-01T00:00:00");
-  ok(bt.calendar.launch_ends === "2026-12-31T23:59:59+09:30", "the launch price ends at the last second of 31 December, Darwin time");
+  // GW, 24 Dec 2026: "Change the price now." The launch price ended 24 Dec 10:30am Darwin (was midnight 31 Dec).
+  const SWITCH = "2026-12-24T10:30:00+09:30";
+  const BEFORE = Date.parse(SWITCH) - 60000, AFTER = Date.parse(SWITCH) + 1000;
+  ok(bt.calendar.launch_ends === SWITCH, "the launch price ended 24 Dec 2026, 10:30am Darwin time");
   ok(bt.calendar.launch_price === 1900 && bt.calendar.price === 2700 && bt.pack.price === 700, "$19 launch, $27 full, $7 Location Pack");
 
-  // What the server charges, either side of midnight.
+  // What the server charges, either side of the switch, and from today on.
   let p = B.priceNow(bt, BEFORE);
-  ok(p.launch === true && p.calendar === 1900 && p.pack === 700, "31 Dec 23:59 Darwin: $19, pack $7");
+  ok(p.launch === true && p.calendar === 1900 && p.pack === 700, "a minute before the switch: $19, pack $7");
   p = B.priceNow(bt, AFTER);
-  ok(p.launch === false && p.calendar === 2700 && p.pack === 700, "1 Jan 00:00 Darwin: $27, pack still $7");
-  ok(B.priceNow(bt, darwin("2027-01-31T12:00:00")).calendar === 2700, "still $27 in late January (the old 1 Feb switch is gone)");
+  ok(p.launch === false && p.calendar === 2700 && p.pack === 700, "after the switch: $27, pack still $7");
+  ok(B.priceNow(bt, darwin("2027-01-01T00:00:00")).calendar === 2700 && B.priceNow(bt, realNow()).calendar === 2700, "$27 on 1 January and right now");
 
   // The real checkout route, with the clock faked and Stripe answered here: the total Stripe is asked to charge.
   const stripeBodies = [];
@@ -62,7 +64,7 @@ const at = (t) => { Date.now = () => t; };
   const res = () => ({ code: 0, out: null, headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, status(c) { this.code = c; return this; }, json(o) { this.out = o; return this; }, send(b) { this.body = b; return this; } });
   const btCall = async (method, body) => { const r = res(); await B.default({ method, url: "/api/bite-time", headers: { host: "preview.example" }, body }, r); return r; };
   const total = (q) => { let t = 0; for (let i = 0; q.has(`line_items[${i}][quantity]`); i++) t += Number(q.get(`line_items[${i}][price_data][unit_amount]`)); return t; };
-  for (const [label, t, cal, launch] of [["31 Dec 23:59", BEFORE, 1900, "launch"], ["1 Jan 00:00", AFTER, 2700, "full"]]) {
+  for (const [label, t, cal, launch] of [["before the switch", BEFORE, 1900, "launch"], ["after the switch", AFTER, 2700, "full"]]) {
     at(t);
     let r = await btCall("GET");
     ok(r.code === 200 && r.out.price.calendar === cal && r.out.price.launch === (launch === "launch"), `${label}: the page is told $${cal / 100}`);
@@ -83,28 +85,16 @@ const at = (t) => { Date.now = () => t; };
     vm.runInNewContext(head, { Date: { now: () => t, parse: Date.parse }, document: { documentElement: { classList: { add: (c) => cls.add(c) } } } });
     return cls;
   };
-  ok(!runHead(BEFORE).has("qy-full"), "31 Dec 23:59: page shows the launch price");
-  ok(runHead(AFTER).has("qy-full"), "1 Jan 00:00: page shows the full price");
-  ok(page.includes("<small data-qy-launch>$19 until 31 December, $27 from 1 January.</small>"), "launch wording: $19 until 31 December, $27 from 1 January");
-  ok(!/1 February|1 Feb\b/.test(page.replace(/<!--[\s\S]*?-->/g, "")), "no 1 February left on the page");
-  const css = read("styles.css");
-  ok(css.includes(".qy-full [data-qy-launch]{display:none}") && css.includes(".qy-full .qy-l{display:none}") && css.includes(".qy-full .qy-f{display:inline}"),
-    "from the switch: launch wording hidden, $27 shown, $19 hidden");
-  // Every price on the page has both a launch and a full form.
-  const l = (page.match(/<span class="qy-l">\$19<\/span><span class="qy-f">\$27<\/span>/g) || []).length;
-  ok(l === 4, "all four price spots carry $19 and $27 (" + l + ")");
-  // The Product block for search engines: $19 valid until 31 Dec, rewritten to $27 from the switch.
+  ok(!runHead(BEFORE).has("qy-full"), "before the switch: page head picks the launch price");
+  ok(runHead(AFTER).has("qy-full") && runHead(realNow()).has("qy-full"), "after the switch and now: page head picks the full price");
+  // The page is now built at the full price: no $19 and no launch wording, even with no script running.
+  const shown = page.replace(/<!--[\s\S]*?-->/g, "");
+  ok(!/\$19\b/.test(shown), "no $19 anywhere on the page");
+  ok(!/data-qy-launch|until 31 December|from 1 January|1 February|launch price/i.test(shown), "no launch-price wording left on the page");
+  const l = (page.match(/<span class="qy-l">\$27<\/span><span class="qy-f">\$27<\/span>/g) || []).length;
+  ok(l === 4, "all four price spots say $27 (" + l + ")");
   const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)[1]);
-  ok(ld.offers.price === "19.00" && ld.offers.priceValidUntil === "2026-12-31", "Product block: $19 until 31 Dec");
-  const ldFix = /<script>\(function\(\)\{if\(!document\.documentElement\.classList\.contains\('qy-full'\)\)return;[\s\S]*?<\/script>/.exec(page)[0].replace(/<\/?script>/g, "");
-  const runLd = (full) => {
-    const el = { textContent: JSON.stringify(ld) };
-    vm.runInNewContext(ldFix, { JSON, document: { documentElement: { classList: { contains: () => full } }, currentScript: { previousElementSibling: el } } });
-    return JSON.parse(el.textContent).offers;
-  };
-  ok(runLd(false).price === "19.00", "Product block left at $19 before the switch");
-  const o2 = runLd(true);
-  ok(o2.price === "27.00" && !o2.priceValidUntil, "Product block says $27 after the switch");
+  ok(ld.offers.price === "27.00" && !ld.offers.priceValidUntil, "Product block for search engines: $27");
   // The calendar is not in the Meta shop feed (that feed is the Walkabout only), so nothing to change there.
   ok(!/bite-?time/i.test(read("api/meta-catalog.js")), "Meta shop feed has no calendar in it");
 
