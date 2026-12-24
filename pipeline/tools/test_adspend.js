@@ -111,7 +111,8 @@ function fakeRes() {
   const adAsked = [];
   const adFetch = async (url) => {
     adAsked.push(url);
-    const data = url.includes("/ads?") ? [{ ...linkAd(LINK, "utm_content=tweet"), id: "11" }, { ...linkAd(LINK, ""), id: "12" }] : adData;
+    if (url.includes("/?ids=")) return { ok: true, status: 200, json: async () => ({ 11: linkAd(LINK, "utm_content=tweet"), 12: linkAd(LINK, "") }) };
+    const data = adData;
     return { ok: true, status: 200, json: async () => ({ data }) };
   };
   res = fakeRes();
@@ -121,7 +122,7 @@ function fakeRes() {
   ok(res.body.rows[1].purchases === 3, "purchases: the Calendar purchase conversion first");
   ok(res.body.rows[0].purchases === 1 && res.body.rows[0].tag === "" && res.body.rows[0].link_clicks === 0, "purchases: else the pixel purchase; no tag stays empty");
   ok(!JSON.stringify(res.body).includes("capi"), "level=ad: token never in the answer");
-  ok(adAsked.length === 2 && adAsked.every((u) => u.includes("act_2258776810906068/")), "level=ad: two questions to Meta");
+  ok(adAsked.length === 2 && adAsked[0].includes("act_2258776810906068/insights") && adAsked[1].includes("ids=11%2C12"), "level=ad: two questions to Meta");
 
   const before = adAsked.length;
   for (const key of [undefined, "wrong"]) {

@@ -68,8 +68,6 @@ export function toRows(data, match) {
 
 // ---------- level=ad ----------
 const CALENDAR_PURCHASE = "offsite_conversion.custom.1581642663981575"; // Meta custom conversion "Calendar purchase"
-const AD_STATUSES = ["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "PENDING_REVIEW", "PREAPPROVED",
-  "PENDING_BILLING_INFO", "IN_PROCESS", "WITH_ISSUES", "DISAPPROVED", "ARCHIVED", "DELETED"];
 
 // The same tidy-up the website does to a link tag: clip() in assets/walkabout-source.js.
 const clipTag = (v) => String(v || "").replace(/[^\w .:\/@+~-]/g, "").trim().slice(0, 60);
@@ -138,18 +136,20 @@ export function toAdRows(data, match, tags) {
   return rows;
 }
 
-async function byAd({ account, token, since, until, match, fetchFn }) {
-  const filtering = JSON.stringify([{ field: "campaign.name", operator: "CONTAIN", value: match }]);
-  const [data, ads] = await Promise.all([
-    pages(`${GRAPH}/${account}/insights?${new URLSearchParams({ level: "ad",
-      fields: "campaign_name,ad_name,ad_id,spend,impressions,inline_link_clicks,actions", time_increment: "1",
-      time_range: JSON.stringify({ since, until }), filtering, limit: "500", access_token: token })}`, fetchFn),
-    pages(`${GRAPH}/${account}/ads?${new URLSearchParams({
+async function byAd({ account, token, since, until, match, fetchFn = fetch }) {
+  const data = await pages(`${GRAPH}/${account}/insights?${new URLSearchParams({ level: "ad",
+    fields: "campaign_name,ad_name,ad_id,spend,impressions,inline_link_clicks,actions", time_increment: "1",
+    time_range: JSON.stringify({ since, until }),
+    filtering: JSON.stringify([{ field: "campaign.name", operator: "CONTAIN", value: match }]),
+    limit: "500", access_token: token })}`, fetchFn);
+  // The ads behind those rows, on or off, 50 at a time (Meta's limit).
+  const ids = [...new Set(data.map((r) => String(r.ad_id || "")).filter(Boolean))], tags = {};
+  for (let i = 0; i < ids.length; i += 50) {
+    const ads = await askMeta(`${GRAPH}/?${new URLSearchParams({ ids: ids.slice(i, i + 50).join(","),
       fields: "id,name,adset{id,name},campaign{id,name},creative{url_tags,link_url,object_url,object_story_spec,asset_feed_spec}",
-      effective_status: JSON.stringify(AD_STATUSES), filtering, limit: "100", access_token: token })}`, fetchFn),
-  ]);
-  const tags = {};
-  for (const ad of ads) tags[String(ad.id)] = adTag(ad);
+      access_token: token })}`, fetchFn);
+    for (const [id, ad] of Object.entries(ads)) tags[id] = adTag(ad);
+  }
   return toAdRows(data, match, tags);
 }
 
@@ -166,16 +166,22 @@ async function insights({ account, token, since, until, match, fetchFn = fetch }
   return pages(`${GRAPH}/${account}/insights?${params}`, fetchFn);
 }
 
+// One question to Meta. Its error is passed on without the token.
+async function askMeta(url, fetchFn) {
+  const r = await fetchFn(url);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || body.error) {
+    const msg = (body.error && (body.error.message || body.error.type)) || `Meta answered ${r.status}`;
+    throw new Error(String(msg).replace(/access_token=[^&\s]+/g, "access_token=…").slice(0, 300));
+  }
+  return body;
+}
+
 // Every page of one Meta answer.
 async function pages(url, fetchFn = fetch) {
   const data = [];
   for (let page = 0; url && page < 10; page++) {
-    const r = await fetchFn(url);
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok || body.error) {
-      const msg = (body.error && (body.error.message || body.error.type)) || `Meta answered ${r.status}`;
-      throw new Error(String(msg).replace(/access_token=[^&\s]+/g, "access_token=…").slice(0, 300));
-    }
+    const body = await askMeta(url, fetchFn);
     data.push(...(body.data || []));
     url = body.paging && body.paging.next ? body.paging.next : "";
   }
