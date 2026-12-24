@@ -221,7 +221,7 @@ var s=document.currentScript.previousElementSibling;try{var d=JSON.parse(s.textC
   <a class="btn btn-hero" href="#buy">{{BUY BUTTON WORDS}}</a>
 </div>
 
-<script src="assets/walkabout-source.js?v=1" defer></script>
+<script src="assets/walkabout-source.js?v=3" defer></script>
 <script src="assets/shop.js?v=1" defer></script>
 </body>
 </html>

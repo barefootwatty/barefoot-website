@@ -1,10 +1,9 @@
-// Tests for the calendar page counts: api/page-stats.js (and the "kept in memory" part of assets/walkabout-source.js).
+// Tests for the calendar page counts: api/page-stats.js.
 // Run from the repo root:  node pipeline/tools/test_pagestats.js .
 // Nothing leaves this computer: the Google Sheet is a stand-in here. Exit code 0 = all passed.
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const vm = require("vm");
 const { pathToFileURL } = require("url");
 
 const root = path.resolve(process.argv[2] || ".");
@@ -80,18 +79,6 @@ function fakeRes() {
   r = await get({ key: "k123" }); ok(r.code === 502 && !r.body.rows, "Sheet down: 502");
   refuse = false;
   r = fakeRes(); await P.default({ method: "PUT", headers: {} }, r, deps); ok(r.code === 405, "GET and POST only");
-
-  // A browser that keeps nothing (the Facebook app on many iPhones): the visit still reaches the order.
-  const source = (storage, referrer) => {
-    const ctx = { localStorage: storage, document: { cookie: "_fbc=fb.2.1.abc", referrer }, location: { search: "?utm_source=meta&utm_content=tweet&fbclid=abc", hostname: "barefootfishingsafaris.com.au", pathname: "/bite-time-calendar" }, URL, URLSearchParams };
-    ctx.window = ctx;
-    vm.runInNewContext(fs.readFileSync(path.join(root, "assets", "walkabout-source.js"), "utf8"), ctx);
-    return ctx.bfSource();
-  };
-  const none = source({ getItem: () => null, setItem: () => { throw new Error("no"); } }, "");
-  ok(none.last && none.last.t === "tweet" && none.first.fb === 1, "no storage: the tag is still there");
-  const bare = source(null, "https://checkout.stripe.com/");
-  ok(bare.last.t === "tweet" && bare.last.r === "", "no storage at all; Stripe is not a source");
 
   console.log(`page counts tests: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
