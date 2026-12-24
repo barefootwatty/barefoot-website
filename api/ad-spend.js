@@ -142,14 +142,12 @@ async function byAd({ account, token, since, until, match, fetchFn = fetch }) {
     time_range: JSON.stringify({ since, until }),
     filtering: JSON.stringify([{ field: "campaign.name", operator: "CONTAIN", value: match }]),
     limit: "500", access_token: token })}`, fetchFn);
-  // The ads behind those rows, on or off, 50 at a time (Meta's limit).
-  const ids = [...new Set(data.map((r) => String(r.ad_id || "")).filter(Boolean))], tags = {};
-  for (let i = 0; i < ids.length; i += 50) {
-    const ads = await askMeta(`${GRAPH}/?${new URLSearchParams({ ids: ids.slice(i, i + 50).join(","),
-      fields: "id,name,adset{id,name},campaign{id,name},creative{url_tags,link_url,object_url,object_story_spec,asset_feed_spec}",
-      access_token: token })}`, fetchFn);
-    for (const [id, ad] of Object.entries(ads)) tags[id] = adTag(ad);
-  }
+  // The ads behind those rows, on or off, each looked up on its own, ten at a time.
+  const ids = [...new Set(data.map((r) => String(r.ad_id || "")).filter((v) => /^\d+$/.test(v)))], tags = {};
+  const q = new URLSearchParams({ access_token: token,
+    fields: "id,name,adset{id,name},campaign{id,name},creative{url_tags,link_url,object_url,object_story_spec,asset_feed_spec}" });
+  for (let i = 0; i < ids.length; i += 10)
+    await Promise.all(ids.slice(i, i + 10).map(async (id) => { tags[id] = adTag(await askMeta(`${GRAPH}/${id}?${q}`, fetchFn)); }));
   return toAdRows(data, match, tags);
 }
 
