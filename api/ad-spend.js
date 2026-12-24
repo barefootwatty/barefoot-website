@@ -7,6 +7,7 @@
 //   /api/ad-spend?key=...                      daily spend for campaigns whose name holds "Bite-Time"
 //   /api/ad-spend?key=...&match=Walkabout      the same for another campaign name
 //   /api/ad-spend?key=...&since=2026-12-14     from another start date (default: the calendar launch)
+//   /api/ad-spend?key=...&level=ad             one row per day per ad, with the ad's tag (see "BY AD" below)
 //   /api/ad-spend?check=1                      whether the settings are there and Meta answers (no figures)
 //
 // SETUP (environment variables in the Vercel dashboard, never in this repo):
@@ -17,6 +18,13 @@
 //
 // WHAT COMES OUT: day, campaign name and amount spent. Nothing about people. Read only: nothing here
 // changes a campaign, a budget or an ad.
+//
+// BY AD (level=ad): { day, campaign, ad, ad_id, tag, amount, impressions, link_clicks, landing_page_views,
+// checkouts, purchases }. "tag" is the t= value the website puts on the order of a buyer who clicked that ad: the
+// link's utm_content, read as assets/walkabout-source.js reads it, from the ad's link plus its URL parameters as they
+// are set today. Empty if the ad's link has none. "purchases" is Meta's count of the "Calendar purchase" custom
+// conversion; a row without it falls back to the pixel's plain Purchase, which also counts a rod bought by someone
+// who clicked a calendar ad.
 
 import crypto from "crypto";
 
@@ -58,6 +66,93 @@ export function toRows(data, match) {
   return rows;
 }
 
+// ---------- level=ad ----------
+const CALENDAR_PURCHASE = "offsite_conversion.custom.1581642663981575"; // Meta custom conversion "Calendar purchase"
+const AD_STATUSES = ["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "PENDING_REVIEW", "PREAPPROVED",
+  "PENDING_BILLING_INFO", "IN_PROCESS", "WITH_ISSUES", "DISAPPROVED", "ARCHIVED", "DELETED"];
+
+// The same tidy-up the website does to a link tag: clip() in assets/walkabout-source.js.
+const clipTag = (v) => String(v || "").replace(/[^\w .:\/@+~-]/g, "").trim().slice(0, 60);
+
+// Every link an ad can send people to, in order.
+export function adLinks(creative) {
+  const c = creative || {}, spec = c.object_story_spec || {}, out = [];
+  const add = (v) => { if (typeof v === "string" && /^https?:\/\//i.test(v)) out.push(v); };
+  const cta = (d) => add(d && d.call_to_action && d.call_to_action.value && d.call_to_action.value.link);
+  for (const d of [spec.link_data, spec.video_data, spec.template_data, spec.photo_data]) {
+    if (!d) continue;
+    add(d.link); cta(d);
+    for (const k of d.child_attachments || []) { add(k.link); cta(k); }
+  }
+  for (const l of (c.asset_feed_spec && c.asset_feed_spec.link_urls) || []) add(l.website_url);
+  add(c.link_url); add(c.object_url);
+  return out;
+}
+
+// The t= the website records for a click on this ad: utm_content from the link itself, then from the URL parameters
+// Meta adds to its end (a browser reads the first one it meets). Meta's {{ad.name}} style words are filled in.
+export function adTag(ad) {
+  const a = ad || {}, c = a.creative || {};
+  const fill = { "ad.name": a.name, "ad.id": a.id, "adset.name": a.adset && a.adset.name, "adset.id": a.adset && a.adset.id,
+    "campaign.name": a.campaign && a.campaign.name, "campaign.id": a.campaign && a.campaign.id };
+  const extra = String(c.url_tags || "").replace(/^[?&]+/, "");
+  const links = adLinks(c);
+  for (const link of links.length ? links : [""]) {
+    const bare = link.split("#")[0], i = bare.indexOf("?");
+    const q = new URLSearchParams([i < 0 ? "" : bare.slice(i + 1), extra].filter(Boolean).join("&"));
+    const raw = q.get("utm_content") || "";
+    const tag = clipTag(raw.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (k in fill ? fill[k] || "" : m)));
+    if (tag) return tag;
+  }
+  return "";
+}
+
+const count = (v) => { const n = Math.round(parseFloat(v || "0")); return isFinite(n) ? n : 0; };
+// The first of these actions that Meta gives on the row.
+function action(actions, ...types) {
+  for (const t of types) {
+    const hit = (Array.isArray(actions) ? actions : []).find((a) => a && a.action_type === t);
+    if (hit) return count(hit.value);
+  }
+  return 0;
+}
+
+// Meta's ad rows -> one row per day per ad, oldest first.
+export function toAdRows(data, match, tags) {
+  const want = String(match || "").toLowerCase();
+  const rows = [];
+  for (const r of Array.isArray(data) ? data : []) {
+    const name = String(r.campaign_name || "");
+    if (want && !name.toLowerCase().includes(want)) continue;
+    const day = String(r.date_start || "");
+    const amount = Math.round(parseFloat(r.spend || "0") * 100) / 100;
+    if (!DAY.test(day) || !isFinite(amount)) continue;
+    const id = String(r.ad_id || "");
+    rows.push({ day, campaign: name.slice(0, 120), ad: String(r.ad_name || "").slice(0, 120), ad_id: id, tag: (tags && tags[id]) || "", amount,
+      impressions: count(r.impressions), link_clicks: count(r.inline_link_clicks),
+      landing_page_views: action(r.actions, "landing_page_view"),
+      checkouts: action(r.actions, "offsite_conversion.fb_pixel_initiate_checkout", "initiate_checkout"),
+      purchases: action(r.actions, CALENDAR_PURCHASE, "offsite_conversion.fb_pixel_purchase", "purchase") });
+  }
+  rows.sort((a, b) => a.day.localeCompare(b.day) || a.campaign.localeCompare(b.campaign) || a.ad.localeCompare(b.ad) || a.ad_id.localeCompare(b.ad_id));
+  return rows;
+}
+
+async function byAd({ account, token, since, until, match, fetchFn }) {
+  const filtering = JSON.stringify([{ field: "campaign.name", operator: "CONTAIN", value: match }]);
+  const [data, ads] = await Promise.all([
+    pages(`${GRAPH}/${account}/insights?${new URLSearchParams({ level: "ad",
+      fields: "campaign_name,ad_name,ad_id,spend,impressions,inline_link_clicks,actions", time_increment: "1",
+      time_range: JSON.stringify({ since, until }), filtering, limit: "500", access_token: token })}`, fetchFn),
+    pages(`${GRAPH}/${account}/ads?${new URLSearchParams({
+      fields: "id,name,adset{id,name},campaign{id,name},creative{url_tags,link_url,object_url,object_story_spec,asset_feed_spec}",
+      effective_status: JSON.stringify(AD_STATUSES), filtering, limit: "100", access_token: token })}`, fetchFn),
+  ]);
+  const tags = {};
+  for (const ad of ads) tags[String(ad.id)] = adTag(ad);
+  return toAdRows(data, match, tags);
+}
+
 async function insights({ account, token, since, until, match, fetchFn = fetch }) {
   const params = new URLSearchParams({
     level: "campaign",
@@ -68,7 +163,11 @@ async function insights({ account, token, since, until, match, fetchFn = fetch }
     limit: "500",
     access_token: token,
   });
-  let url = `${GRAPH}/${account}/insights?${params}`;
+  return pages(`${GRAPH}/${account}/insights?${params}`, fetchFn);
+}
+
+// Every page of one Meta answer.
+async function pages(url, fetchFn = fetch) {
   const data = [];
   for (let page = 0; url && page < 10; page++) {
     const r = await fetchFn(url);
@@ -111,6 +210,11 @@ export default async function handler(req, res, deps = {}) {
   if (since > until) return json(res, 400, { ok: false, error: "Start date is in the future" });
 
   try {
+    if (q.level === "ad") {
+      const rows = await byAd({ account, token, since, until, match, fetchFn: deps.fetchFn });
+      const total = Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100;
+      return json(res, 200, { ok: true, level: "ad", match, since, until, currency: "AUD", total, rows });
+    }
     const rows = toRows(await insights({ account, token, since, until, match, fetchFn: deps.fetchFn }), match);
     const total = Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100;
     return json(res, 200, { ok: true, match, since, until, currency: "AUD", total, rows });

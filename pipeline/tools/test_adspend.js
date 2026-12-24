@@ -77,6 +77,65 @@ function fakeRes() {
   await A.default({ method: "GET", query: { check: "1" } }, res, { env, fetchFn });
   ok(res.body.meta === "answers" && res.body.token_used === "META_CAPI_TOKEN" && !("total" in res.body), "check shows no figures");
 
+  // ---------- level=ad ----------
+  const LINK = "https://barefootfishingsafaris.com.au/bite-time-calendar";
+  const linkAd = (link, url_tags, more) => ({ id: "1", name: "Tweet card", creative: { url_tags, object_story_spec: { link_data: { link } } }, ...more });
+  ok(A.adTag(linkAd(LINK, "utm_source=meta&utm_medium=paid&utm_campaign=bite-time&utm_content=tweet")) === "tweet", "tag from the URL parameters");
+  ok(A.adTag(linkAd(LINK + "?utm_content=day#buy", "")) === "day", "tag from the link itself");
+  ok(A.adTag(linkAd(LINK + "?utm_content=first", "utm_content=second")) === "first", "the link's own tag comes first, as in the browser");
+  ok(A.adTag(linkAd(LINK, "?utm_content=a%20b%3Cc%3E")) === "a bc", "tag tidied as the website does");
+  ok(A.adTag(linkAd(LINK, "utm_content={{ad.name}}")) === "Tweet card", "Meta's {{ad.name}} filled in");
+  ok(A.adTag(linkAd(LINK, "utm_source=meta")) === "" && A.adTag({}) === "" && A.adTag(null) === "", "no tag, empty");
+  ok(A.adTag({ creative: { object_story_spec: { video_data: { call_to_action: { value: { link: LINK + "?utm_content=video" } } } } } }) === "video", "tag from a video ad");
+  ok(A.adTag({ creative: { asset_feed_spec: { link_urls: [{ website_url: LINK + "?utm_content=feed" }] } } }) === "feed", "tag from a flexible ad");
+
+  // The tag must be the very one the website records, so run the website's own script on the same address.
+  const vm = require("vm");
+  const siteTag = (url) => {
+    const box = {}, store = { getItem: (k) => box[k] || null, setItem: (k, v) => { box[k] = v; } };
+    const u = new URL(url), ctx = { localStorage: store, document: { cookie: "", referrer: "" }, location: { search: u.search, hostname: u.hostname, pathname: u.pathname }, URL, URLSearchParams, Date, JSON, String, RegExp, decodeURIComponent };
+    ctx.window = ctx;
+    vm.runInNewContext(fs.readFileSync(path.join(root, "assets", "walkabout-source.js"), "utf8"), ctx);
+    return ctx.bfSource().last.t;
+  };
+  for (const t of ["utm_content=southalligator", "utm_content=a%20b%3Cc%3E+d", "utm_source=x", "utm_content=" + "z".repeat(80)])
+    ok(A.adTag(linkAd(LINK, t)) === siteTag(LINK + "?" + t), "same tag as the website: " + t.slice(0, 30));
+
+  const act = (o) => Object.entries(o).map(([action_type, value]) => ({ action_type, value: String(value) }));
+  const adData = [
+    { campaign_name: "Bite-Time Calendar v2", ad_name: "Tweet", ad_id: "11", spend: "12.35", impressions: "900", inline_link_clicks: "30", date_start: "2026-12-23",
+      actions: act({ landing_page_view: 25, "offsite_conversion.fb_pixel_initiate_checkout": 6, "offsite_conversion.fb_pixel_purchase": 4, "offsite_conversion.custom.1581642663981575": 3 }) },
+    { campaign_name: "Bite-Time Calendar v2", ad_name: "Notes", ad_id: "12", spend: "2", impressions: "100", date_start: "2026-12-22", actions: act({ "offsite_conversion.fb_pixel_purchase": 1 }) },
+    { campaign_name: "Walkabout rods", ad_name: "Rod", ad_id: "13", spend: "9", date_start: "2026-12-22" },
+  ];
+  const adAsked = [];
+  const adFetch = async (url) => {
+    adAsked.push(url);
+    const data = url.includes("/ads?") ? [{ ...linkAd(LINK, "utm_content=tweet"), id: "11" }, { ...linkAd(LINK, ""), id: "12" }] : adData;
+    return { ok: true, status: 200, json: async () => ({ data }) };
+  };
+  res = fakeRes();
+  await A.default({ method: "GET", query: { key: "k123", level: "ad" } }, res, { env, fetchFn: adFetch });
+  ok(res.code === 200 && res.body.ok && res.body.rows.length === 2, "level=ad: one row per day per Bite-Time ad");
+  ok(JSON.stringify(res.body.rows[1]) === JSON.stringify({ day: "2026-12-23", campaign: "Bite-Time Calendar v2", ad: "Tweet", ad_id: "11", tag: "tweet", amount: 12.35, impressions: 900, link_clicks: 30, landing_page_views: 25, checkouts: 6, purchases: 3 }), "level=ad: the row: " + JSON.stringify(res.body.rows[1]));
+  ok(res.body.rows[1].purchases === 3, "purchases: the Calendar purchase conversion first");
+  ok(res.body.rows[0].purchases === 1 && res.body.rows[0].tag === "" && res.body.rows[0].link_clicks === 0, "purchases: else the pixel purchase; no tag stays empty");
+  ok(!JSON.stringify(res.body).includes("capi"), "level=ad: token never in the answer");
+  ok(adAsked.length === 2 && adAsked.every((u) => u.includes("act_2258776810906068/")), "level=ad: two questions to Meta");
+
+  const before = adAsked.length;
+  for (const key of [undefined, "wrong"]) {
+    res = fakeRes();
+    await A.default({ method: "GET", query: { key, level: "ad" } }, res, { env, fetchFn: adFetch });
+    ok(res.code === 403 && !res.body.rows && adAsked.length === before, "level=ad: no figures without the key");
+  }
+  res = fakeRes();
+  await A.default({ method: "GET", query: { key: "k123", level: "ad" } }, res, { env, fetchFn: async () => ({ ok: false, status: 400, json: async () => ({ error: { message: "Bad access_token=SECRET here" } }) }) });
+  ok(res.code === 502 && !res.body.error.includes("SECRET"), "level=ad: Meta error passed on without the token");
+  res = fakeRes(); asked = [];
+  await A.default({ method: "GET", query: { key: "k123" } }, res, { env, fetchFn });
+  ok(Object.keys(res.body).join() === "ok,match,since,until,currency,total,rows" && Object.keys(res.body.rows[0]).join() === "day,campaign,amount", "the everyday answer is unchanged");
+
   res = fakeRes();
   await A.default({ method: "POST", query: {} }, res, { env, fetchFn });
   ok(res.code === 405, "GET only");
