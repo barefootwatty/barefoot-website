@@ -21,7 +21,7 @@
 //
 // BY AD (level=ad): { day, campaign, ad, ad_id, tag, amount, impressions, link_clicks, landing_page_views,
 // checkouts, purchases }. "tag" is the t= value the website puts on the order of a buyer who clicked that ad: the
-// link's utm_content, read as assets/walkabout-source.js reads it, from the ad's link plus its URL parameters as they
+// link's utm_content, read as assets/walkabout-source.js reads it, from the ad's URL parameters, else its link, as they
 // are set today. Empty if the ad's link has none. "purchases" is Meta's count of the "Calendar purchase" custom
 // conversion; a row without it falls back to the pixel's plain Purchase, which also counts a rod bought by someone
 // who clicked a calendar ad.
@@ -87,18 +87,16 @@ export function adLinks(creative) {
   return out;
 }
 
-// The t= the website records for a click on this ad: utm_content from the link itself, then from the URL parameters
-// Meta adds to its end (a browser reads the first one it meets). Meta's {{ad.name}} style words are filled in.
+// The t= the website records for a click on this ad: utm_content from the ad's URL parameters, else from the link itself.
+// Where both have one, the URL parameters win. A copied ad keeps the old ad's tag in its link, and its buyers' orders
+// carry the URL parameters' tag (checked against the calendar orders, Dec 2026). Meta's {{ad.name}} style words are filled in.
 export function adTag(ad) {
   const a = ad || {}, c = a.creative || {};
   const fill = { "ad.name": a.name, "ad.id": a.id, "adset.name": a.adset && a.adset.name, "adset.id": a.adset && a.adset.id,
     "campaign.name": a.campaign && a.campaign.name, "campaign.id": a.campaign && a.campaign.id };
-  const extra = String(c.url_tags || "").replace(/^[?&]+/, "");
-  const links = adLinks(c);
-  for (const link of links.length ? links : [""]) {
-    const bare = link.split("#")[0], i = bare.indexOf("?");
-    const q = new URLSearchParams([i < 0 ? "" : bare.slice(i + 1), extra].filter(Boolean).join("&"));
-    const raw = q.get("utm_content") || "";
+  const query = (link) => { const bare = link.split("#")[0], i = bare.indexOf("?"); return i < 0 ? "" : bare.slice(i + 1); };
+  for (const part of [String(c.url_tags || "").replace(/^[?&]+/, ""), ...adLinks(c).map(query)]) {
+    const raw = new URLSearchParams(part).get("utm_content") || "";
     const tag = clipTag(raw.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (k in fill ? fill[k] || "" : m)));
     if (tag) return tag;
   }

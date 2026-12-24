@@ -82,7 +82,7 @@ function fakeRes() {
   const linkAd = (link, url_tags, more) => ({ id: "1", name: "Tweet card", creative: { url_tags, object_story_spec: { link_data: { link } } }, ...more });
   ok(A.adTag(linkAd(LINK, "utm_source=meta&utm_medium=paid&utm_campaign=bite-time&utm_content=tweet")) === "tweet", "tag from the URL parameters");
   ok(A.adTag(linkAd(LINK + "?utm_content=day#buy", "")) === "day", "tag from the link itself");
-  ok(A.adTag(linkAd(LINK + "?utm_content=first", "utm_content=second")) === "first", "the link's own tag comes first, as in the browser");
+  ok(A.adTag(linkAd(LINK + "?utm_content=first", "utm_content=second")) === "second", "the URL parameters win over a tag left in the link by the ad it was copied from");
   ok(A.adTag(linkAd(LINK, "?utm_content=a%20b%3Cc%3E")) === "a bc", "tag tidied as the website does");
   ok(A.adTag(linkAd(LINK, "utm_content={{ad.name}}")) === "Tweet card", "Meta's {{ad.name}} filled in");
   ok(A.adTag(linkAd(LINK, "utm_source=meta")) === "" && A.adTag({}) === "" && A.adTag(null) === "", "no tag, empty");
