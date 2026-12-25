@@ -35,7 +35,7 @@
 const SITE = "https://barefootfishingsafaris.com.au"; // the domain verified with Meta: every link and photo uses it
 const ORDER = ["rod-spin", "rod-baitcast", "pair", "pair-spin", "pair-baitcast", "kit"];
 const TRUST_MS = 30 * 60 * 1000;
-const WAIT_MS = 8000;
+const WAIT_MS = 30000; // the checkout's stock count takes about 10 seconds with a cold start, so 8 was too short
 let lastGood = null; // { at, shop, live }: the last time the checkout answered properly
 
 async function getJson(url, cookie) {
