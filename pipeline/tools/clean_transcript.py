@@ -143,6 +143,14 @@ GLOSSARY = [
     # comma, "Corbery, Billabong"); "barramundi" -> "Baramundi" (3 episodes).
     (r"\bcorbery,(?=\s+billabong)", "Corroboree"), (r"\bcorbery\b", "Corroboree"),
     (r"\bbaramundi\b", "barramundi"),
+    # Added 27 Dec 2026, every hit in the archive read first: "Top End" -> "top
+    # in" (about 10 episodes; "the top in case ..." is real and left alone), the
+    # name in the show intro -> "Watty Wat", the sponsor's address -> "unidem",
+    # and "Angling Adventures" -> "Angley/Angly Adventures".
+    (r"\btop in\b(?!\s+case\b)", "Top End"),
+    (r"\bWatty Wat\b", "Watty Watt"), (r"\bunidem\.com", "uniden.com"),
+    (r"\bangle?y adventures\b", "Angling Adventures"),
+    (r"\bangle?y adventure\b", "Angling Adventure"),
 ]
 
 # The segment's own top-of-show sting. When present it's the most reliable
