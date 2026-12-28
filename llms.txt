@@ -36,6 +36,8 @@ Top End fishing guide.)
   baitcast. Every rod comes with a spare tip.
 - 2027 Bite-Time Calendar (/bite-time-calendar): every Darwin tide of 2027 drawn day by
   day, with the bite periods shaded on it. A PDF to print and a live link for your phone.
+  Also drawn for the Daly River (/bite-time-calendar-daly), Shady Camp
+  (/bite-time-calendar-shady-camp) and the South Alligator (/bite-time-calendar-south-alligator).
 
 ## Angling Adventures (sister business)
 - Hosted trips worldwide: Bensbach PNG, Christmas Island, Alaska, Costa Rica, and more.
