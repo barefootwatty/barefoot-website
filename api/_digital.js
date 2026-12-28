@@ -61,9 +61,14 @@ export const hasAddon = (P, m) => !!P.addon && new RegExp(`(^|,)${P.addon.key}:`
 export const contentIds = (P, addon) => (addon && P.addon ? [P.main.content_id, P.addon.content_id] : [P.main.content_id]);
 
 // ---------- signed links ----------
+// P.variant (the calendar's "spot") is a version of the product with a different main file. It is part of the
+// signature and of the link's <p> ("daly0", "daly1"), so a link for one version can't be edited into another. A product
+// without versions keeps plain 0 and 1, and every link already sent stays as it was.
+const variantOf = (p) => (/^([a-z]+)[01]$/.exec(String(p || "")) || [])[1] || "";
+const addonOf = (p) => /^[a-z]*1$/.test(String(p || ""));
 const signAs = (P) => P.sign_as || P.id;
 export function sign(secret, P, order, addon) {
-  return crypto.createHmac("sha256", String(secret)).update(`${signAs(P)}|${order}|${addon ? 1 : 0}`).digest("base64url").slice(0, 24);
+  return crypto.createHmac("sha256", String(secret)).update(`${signAs(P)}|${order}|${addon ? 1 : 0}${P.variant ? `|${P.variant}` : ""}`).digest("base64url").slice(0, 24);
 }
 export function checkSig(secret, P, order, addon, key) {
   if (!secret || !orderOk(order) || typeof key !== "string") return false;
@@ -73,7 +78,7 @@ export function checkSig(secret, P, order, addon, key) {
 const joinQ = (u, q) => u + (u.includes("?") ? "&" : "?") + q;
 export function filesBase(P) { return P.files_path || `/dl/${P.id}`; }
 export function links(secret, P, order, addon, host = SITE) {
-  const p = addon ? 1 : 0, k = sign(secret, P, order, addon);
+  const p = `${P.variant || ""}${addon ? 1 : 0}`, k = sign(secret, P, order, addon);
   const base = `${host}${filesBase(P)}/${order}/${p}/${k}`;
   const page = `${host}${joinQ(P.pages.thanks, `o=${encodeURIComponent(order)}&p=${p}&k=${k}`)}`;
   const files = [];
@@ -147,24 +152,20 @@ export async function stripe(method, p, params) {
 
 export function checkoutParams(P, body, source, origin, now = Date.now()) {
   const pr = priceNow(P, now);
-  // A front door (P.fronts, e.g. the Daly River page) sells the main product and the add-on as one line, one price.
-  const fkey = P.addon && P.fronts && body && typeof body.front === "string" && Object.hasOwn(P.fronts, body.front) ? body.front : null;
-  const front = fkey && P.fronts[fkey];
-  const addon = !!front || (!!P.addon && body && (body.addon === true || body.pack === true));
-  const lines = front ? [{ quantity: 1, price_data: { currency: "aud", unit_amount: pr.main + P.addon.price,
-    product_data: { name: front.name, description: front.description } } }] : [{ quantity: 1, price_data: { currency: "aud", unit_amount: pr.main,
+  const addon = !!P.addon && body && (body.addon === true || body.pack === true);
+  const lines = [{ quantity: 1, price_data: { currency: "aud", unit_amount: pr.main,
     product_data: { name: P.main.name + (pr.launch ? " (launch price)" : ""), description: P.main.description } } }];
-  if (addon && !front) lines.push({ quantity: 1, price_data: { currency: "aud", unit_amount: P.addon.price,
+  if (addon) lines.push({ quantity: 1, price_data: { currency: "aud", unit_amount: P.addon.price,
     product_data: { name: P.addon.line_name || P.addon.name, description: P.addon.description } } });
   const items = `${P.main.key}:1` + (addon ? `,${P.addon.key}:1` : "");
   const pd = P.payment_description || {};
   return {
     mode: "payment",
     success_url: `${origin}${joinQ(P.pages.thanks, "order={CHECKOUT_SESSION_ID}")}`,
-    cancel_url: `${origin}${front ? front.sales : P.pages.sales}#buy`,
+    cancel_url: `${origin}${P.pages.sales}#buy`,
     line_items: Object.assign({}, lines),
     custom_text: { submit: { message: P.checkout_note } },
-    metadata: { shop: P.shop, ...(P.legacy ? {} : { product: P.id }), items, price: pr.launch ? "launch" : "full", ...(front ? { front: fkey } : {}), ...source.metadata },
+    metadata: { shop: P.shop, ...(P.legacy ? {} : { product: P.id }), items, price: pr.launch ? "launch" : "full", ...(P.variant ? { spot: P.variant } : {}), ...source.metadata },
     client_reference_id: source.reference,
     payment_intent_data: { description: (addon ? pd.both : pd.main) || P.name },
     allow_promotion_codes: false,
@@ -223,13 +224,15 @@ export function makeHandler(opts) {
     let P;
     try { P = await opts.load(host, req.headers.cookie, q); }
     catch (e) { return json(res, e.code || 502, { ok: false, error: e.code === 404 ? "No such product." : "The settings did not load. Please try again." }); }
+    const pick = (key) => { if (opts.pick) P = opts.pick(P, key); }; // the version of the product a link or an order is for
+    if (q.get("p")) pick(variantOf(q.get("p")));
     const secret = productSecret(P);
     const help = `email ${HELP}`;
 
     // ----- a download -----
     if (req.method === "GET" && q.get("f")) {
       const f = (P.files || {})[q.get("f")];
-      const order = q.get("o"), addon = q.get("p") === "1";
+      const order = q.get("o"), addon = addonOf(q.get("p"));
       if (!f || !checkSig(secret, P, order, addon, q.get("k"))) return json(res, 404, { ok: false, error: `That link doesn't look right. Use the link in your email, or ${help}.` });
       if (f.addon && !addon) return json(res, 404, { ok: false, error: `That file is part of the ${P.addon ? P.addon.name : "add-on"}.` });
       let data;
@@ -258,7 +261,7 @@ export function makeHandler(opts) {
     if (req.method === "GET" && (q.get("order") || q.get("o"))) {
       const extra = P.upsell ? { upsell: P.upsell } : {};
       if (q.get("o")) {
-        const order = q.get("o"), addon = q.get("p") === "1";
+        const order = q.get("o"), addon = addonOf(q.get("p"));
         if (!checkSig(secret, P, order, addon, q.get("k"))) return json(res, 404, { ok: false, error: "That link doesn't look right." });
         return json(res, 200, { ok: true, paid: true, from: "link", name: P.name, ...extra, links: shape(links(secret, P, order, addon, `https://${host}`), P) });
       }
@@ -268,6 +271,7 @@ export function makeHandler(opts) {
         const s = await stripe("GET", `/checkout/sessions/${encodeURIComponent(order)}`);
         const m = s.metadata || {};
         if (m.shop !== P.shop || (!P.legacy && m.product !== P.id) || s.payment_status !== "paid") return json(res, 200, { ok: true, paid: false });
+        pick(m.spot);
         const addon = hasAddon(P, m);
         return json(res, 200, { ok: true, paid: true, from: "stripe", name: P.name, shop: P.shop, ...extra,
           value: Math.round(s.amount_total || 0) / 100, currency: String(s.currency || "aud").toUpperCase(),
@@ -301,6 +305,7 @@ export function makeHandler(opts) {
     }
 
     if (!ready) return json(res, 503, { ok: false, error: P.closed_message || "The checkout is closed for a moment." });
+    pick(body && body.spot);
     const source = sourceMetadata(body || {}, req);
     try {
       const session = await stripe("POST", "/checkout/sessions", checkoutParams(P, body || {}, source, `https://${host}`));

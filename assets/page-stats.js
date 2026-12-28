@@ -20,6 +20,8 @@
         fetch('/api/page-stats', { method: 'POST', body: body, keepalive: true }).catch(function(){});
     } catch (e) {}
   }
+  // Picking another spot in the "Where do you fish?" menu opens that spot's page: the same visit, not a new one.
+  try { if (sessionStorage.getItem('bt-menu')) { sessionStorage.removeItem('bt-menu'); sent.visit = 1; } } catch (e) {}
   send('visit');
 
   var last = document.querySelector('main > section:last-of-type'), waiting = false;

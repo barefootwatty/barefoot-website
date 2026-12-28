@@ -1176,6 +1176,13 @@ figure.kitlead{margin:0}
 .qyhero .lead{color:#e9e1d3;max-width:44ch;margin:0 0 1.1rem}
 .qyhero .xmas{color:var(--dune);font-size:.95rem;margin:0 0 1.2rem}
 .qyhero picture img{display:block;width:100%;height:auto;border-radius:var(--radius)}
+/* "Where do you fish?": the menu that swaps the Bite-Time page to another spot. Built hidden, shown by bite-time.js. */
+.qyspot{display:block;margin:0 0 1.2rem;max-width:340px}
+.qyspot[hidden]{display:none}
+.qyspot span{display:block;font-family:'Montserrat';font-weight:700;font-size:.9rem;margin:0 0 .4rem}
+.qyspot select{width:100%;font:600 1rem 'Montserrat',sans-serif;color:var(--navy);background:var(--white);border:2px solid var(--dune);border-radius:var(--radius);padding:.75em .9em;cursor:pointer}
+.qybuy .qyspot{max-width:none;margin:1rem 0 .3rem}
+.qybuy .qyspot span{color:var(--navy)}
 .qyprice{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap;margin:0 0 1rem}
 .qyprice b{font-family:'Montserrat';font-weight:800;font-size:2.6rem;line-height:1;color:#fff}
 .qyprice s{color:var(--dune);font-family:'Montserrat';font-weight:700;font-size:1.1rem}

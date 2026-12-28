@@ -66,7 +66,7 @@ fbq('track', 'PageView');
     <div class="dlgrid" id="bt-files" hidden>
       <div class="dlcard">
         <h3 id="bt-h-print">The calendar to print</h3>
-        <p>A4, 30 pages. Prints fine on a home printer.</p>
+        <p>A4, about 30 pages. Prints fine on a home printer.</p>
         <div class="btns"><a class="btn btn-hero" id="bt-pdf" href="#">Download the PDF</a></div>
       </div>
       <div class="dlcard">
@@ -174,15 +174,17 @@ fbq('track', 'PageView');
       if (!j || !j.ok || !j.paid) { fail((j && j.error) || "We couldn't find that order. Your links are in your email, or email glenn@barefootfishingsafaris.com.au and Watty will sort it."); return; }
       purchase(j);
       var L = j.links;
-      $('#bt-pdf').href = L.calendar;
-      feedButtons(document.querySelector('[data-feed="darwin"]'), L.feeds.darwin, 'Darwin Barra Bite Times 2027');
-      // With the other calendars below it, say which one this is.
-      if ((L.pack || []).length) { $('#bt-h-print').textContent = 'Darwin: the calendar to print'; $('#bt-h-phone').textContent = 'Darwin: put it in your phone'; }
+      // The calendar they picked comes first (L.main); an ordinary order's is Darwin.
+      var The = function(n){ return n.replace(/^the /, 'The '); };
+      var M = L.main || { name: 'Darwin', pdf: L.calendar, feed: L.feeds.darwin };
+      $('#bt-pdf').href = M.pdf;
+      feedButtons(document.querySelector('[data-feed="darwin"]'), M.feed, The(M.name) + ' Barra Bite Times 2027');
+      if (L.main || (L.pack || []).length) { $('#bt-h-print').textContent = The(M.name) + ': the calendar to print'; $('#bt-h-phone').textContent = The(M.name) + ': put it in your phone'; }
       var pk = $('#bt-pack');
       (L.pack || []).forEach(function(p){
         var c = document.createElement('div'); c.className = 'dlcard';
-        var h = document.createElement('h3'); h.textContent = 'Location Pack: ' + p.name.replace(/^the /, 'The ');
-        var t = document.createElement('p'); t.textContent = 'The calendar with the times moved to ' + p.name + '.';
+        var h = document.createElement('h3'); h.textContent = L.main ? The(p.name) : 'Location Pack: ' + The(p.name);
+        var t = document.createElement('p'); t.textContent = p.place === 'darwin' ? 'The calendar for Darwin Harbour.' : 'The calendar with the times moved to ' + p.name + '.';
         var b = document.createElement('div'); b.className = 'btns';
         b.appendChild(btn(p.pdf, 'Download the PDF', 'btn-hero'));
         c.appendChild(h); c.appendChild(t); c.appendChild(b);

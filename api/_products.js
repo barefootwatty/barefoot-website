@@ -24,12 +24,11 @@ const CAL_FILES = {
 };
 export const CALENDAR_FILES = Object.fromEntries(Object.entries(CAL_FILES).map(([k, f]) => [k, { ...f, addon: !!f.pack }]));
 
-const CALENDAR_INTRO = "Thanks for grabbing the 2027 Darwin Barra Bite-Time Calendar. Here's your own link. It has the PDF to print and the live link for your phone's calendar:";
 export const CALENDAR_EMAIL = {
   subject: "Your 2027 Bite-Time Calendar",
   text: `G'day{first},
 
-${CALENDAR_INTRO}
+Thanks for grabbing the 2027 Darwin Barra Bite-Time Calendar. Here's your own link. It has the PDF to print and the live link for your phone's calendar:
 
 {link}
 
@@ -44,30 +43,31 @@ Barefoot Fishing Safaris
 };
 export const CALENDAR_SHEET = { tab: "Bite-Time", what_main: "Calendar", what_both: "Calendar + Location Pack" };
 
-// front: which front door an order came through (Stripe metadata.front), so its link email opens with the name the
-// buyer saw. Everything else about the order is the same.
-export function calendarProduct(cfg, front) {
-  const F = cfg.fronts && typeof front === "string" && Object.hasOwn(cfg.fronts, front) ? cfg.fronts[front] : null;
+// spot: which calendar the buyer picked (Stripe metadata.spot; cfg.spots). None, or one that isn't listed, is Darwin, the
+// ordinary order. With a spot, that spot's files are the main ones and Darwin's join the add-on ("the other three").
+export function calendarProduct(cfg, spot) {
+  const S = cfg.spots && typeof spot === "string" && Object.hasOwn(cfg.spots, spot) ? cfg.spots[spot] : null;
   const pack = cfg.pack || { places: [], place_names: {} };
   const names = (pack.places || []).map((p) => (pack.place_names || {})[p] || p);
   const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
   return {
     id: "bite-time", legacy: true, sign_as: "bite-time", secret_env: "BITETIME_SECRET",
     files_dir: "private/bite-time", files_path: "/bite-time",
-    shop: CALENDAR_SHOP, name: cfg.calendar.name, meta_name: "Bite-Time Calendar",
+    shop: CALENDAR_SHOP, name: S ? S.name : cfg.calendar.name, meta_name: "Bite-Time Calendar",
     open: cfg.open, closed_message: cfg.closed_message,
-    main: { key: "calendar", content_id: "bite-time-calendar", name: cfg.calendar.name,
+    main: { key: "calendar", content_id: "bite-time-calendar", name: S ? S.name : cfg.calendar.name,
       description: "Digital PDF and a live link for your phone calendar.",
       launch_price: cfg.calendar.launch_price, price: cfg.calendar.price, launch_ends: cfg.calendar.launch_ends },
     addon: { key: "pack", content_id: "bite-time-location-pack", name: pack.name, price: pack.price,
-      line_name: `${pack.name}: the calendar for ${list}`,
-      description: "Times moved from Darwin to each spot. Digital PDFs and phone calendars." },
-    files: CALENDAR_FILES,
-    pages: { sales: "/bite-time-calendar", thanks: "/bite-time-thanks" },
+      line_name: S ? `The other three calendars: ${S.others}` : `${pack.name}: the calendar for ${list}`,
+      description: S ? "Digital PDFs and phone calendars." : "Times moved from Darwin to each spot. Digital PDFs and phone calendars." },
+    files: S ? Object.fromEntries(Object.entries(CALENDAR_FILES).map(([k, f]) => [k, { ...f, addon: f.pack !== spot }])) : CALENDAR_FILES,
+    ...(S ? { variant: spot } : {}),
+    pages: { sales: S ? S.sales : "/bite-time-calendar", thanks: "/bite-time-thanks" },
     checkout_note: cfg.checkout_note,
     payment_description: { main: "Bite-Time Calendar", both: "Bite-Time Calendar + Location Pack" },
-    fronts: cfg.fronts,
-    email: F ? { ...CALENDAR_EMAIL, text: CALENDAR_EMAIL.text.replace(CALENDAR_INTRO, F.email_intro) } : CALENDAR_EMAIL, kit: CALENDAR_KIT, sheet: CALENDAR_SHEET,
+    email: S ? { ...CALENDAR_EMAIL, text: CALENDAR_EMAIL.text.replace("the 2027 Darwin Barra Bite-Time Calendar", "the {name}") } : CALENDAR_EMAIL,
+    kit: CALENDAR_KIT, sheet: S ? { ...CALENDAR_SHEET, what_main: `Calendar (${pack.place_names[spot]})`, what_both: `Calendar (${pack.place_names[spot]}) + the other three` } : CALENDAR_SHEET,
     cfg,
   };
 }
@@ -87,7 +87,7 @@ async function fromSite(file, host, cookie) {
   }
   throw last || new Error("settings");
 }
-export async function loadCalendar(host, cookie, front) { return calendarProduct(await fromSite("/assets/bite-time.json", host, cookie), front); }
+export async function loadCalendar(host, cookie, spot) { return calendarProduct(await fromSite("/assets/bite-time.json", host, cookie), spot); }
 export async function loadProduct(id, host, cookie) {
   if (!idOk(id)) { const e = new Error("bad-product"); e.code = 404; throw e; }
   const P = await fromSite(`/assets/products/${id}.json`, host, cookie);
@@ -96,7 +96,7 @@ export async function loadProduct(id, host, cookie) {
 }
 export async function resolve(m, host) {
   m = m || {};
-  if (m.shop === CALENDAR_SHOP) return loadCalendar(host, undefined, m.front);
+  if (m.shop === CALENDAR_SHOP) return loadCalendar(host, undefined, m.spot);
   if (idOk(m.product)) return loadProduct(m.product, host);
   return null;
 }

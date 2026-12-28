@@ -8,6 +8,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { pathToFileURL } = require("url");
+const { spawnSync } = require("child_process");
 
 const root = path.resolve(process.argv[2] || ".");
 let failed = 0, passed = 0;
@@ -24,7 +25,7 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   // ---- the price switches by itself ----
   const launchEnd = Date.parse(cfg.calendar.launch_ends);
   let p = B.priceNow(cfg, launchEnd - 1000);
-  ok(p.launch && p.calendar === 1900 && p.pack === 700, "launch price $19 + $7 pack before the end");
+  ok(p.launch && p.calendar === 1900 && p.pack === cfg.pack.price, "launch price $19 + the pack before the end");
   p = B.priceNow(cfg, launchEnd + 1000);
   ok(!p.launch && p.calendar === 2700, "full price $27 after the launch ends");
   ok(cfg.calendar.launch_ends === "2026-12-24T10:30:00+09:30", "launch price ended 24 Dec 2026, 10:30am Darwin time (GW, 24 Dec 2026: was 31 Dec, before that 31 Jan)");
@@ -57,27 +58,34 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   let c = B.checkoutParams(cfg, { pack: true }, src, "https://barefootfishingsafaris.com.au", launchEnd - 1000);
   ok(c.metadata.shop === "bitetime" && c.metadata.items === "calendar:1,pack:1" && c.metadata.price === "launch", "metadata: shop, items, price");
   ok(c.metadata.fbc === "fb.1.1.Ab" && c.metadata.src_last.includes("c=bite-time"), "where they came from goes on the order");
-  ok(c.line_items[0].price_data.unit_amount === 1900 && c.line_items[1].price_data.unit_amount === 700, "charged $19 + $7");
+  ok(c.line_items[0].price_data.unit_amount === 1900 && c.line_items[1].price_data.unit_amount === cfg.pack.price, "charged $19 + the pack");
   ok(c.line_items[0].price_data.currency === "aud" && c.mode === "payment" && c.allow_promotion_codes === false, "AUD, one-off, no codes");
   ok(c.success_url.endsWith("/bite-time-thanks?order={CHECKOUT_SESSION_ID}"), "back to the thank-you page");
   ok(/Shady Camp, the Daly and the South Alligator/.test(c.line_items[1].price_data.product_data.name), "pack line names the places");
   c = B.checkoutParams(cfg, { pack: "yes" }, src, "https://x", launchEnd + 1000);
   ok(c.metadata.items === "calendar:1" && !c.line_items[1] && c.line_items[0].price_data.unit_amount === 2700, "only a true tick adds the pack; full price after launch");
 
-  // ---- the Daly River front door: all four calendars, one price ----
-  c = B.checkoutParams(cfg, { front: "daly" }, src, "https://x", launchEnd + 1000);
-  const both = cfg.calendar.price + cfg.pack.price;
-  ok(!c.line_items[1] && c.line_items[0].price_data.unit_amount === both && /Daly River/.test(c.line_items[0].price_data.product_data.name), "Daly page: one line, calendar + pack price, Daly name");
-  ok(c.metadata.items === "calendar:1,pack:1" && c.metadata.front === "daly" && c.cancel_url === "https://x/bite-time-calendar-daly#buy", "Daly page: pack on the order, backs out to the Daly page");
-  c = B.checkoutParams(cfg, { front: "constructor" }, src, "https://x", launchEnd + 1000);
-  ok(c.metadata.items === "calendar:1" && !c.metadata.front && c.cancel_url === "https://x/bite-time-calendar#buy", "an unknown front door is an ordinary order");
+  // ---- pick your spot ----
   const R = await import(pathToFileURL(path.join(dir, "_products.js")));
-  const mailD = R.calendarProduct(cfg, "daly").email.text, mail0 = R.calendarProduct(cfg).email.text;
-  ok(mailD.includes(cfg.fronts.daly.email_intro) && !mailD.includes("2027 Darwin Barra") && mail0.includes("2027 Darwin Barra") && mailD.includes("{link}"), "link email opens with the name the buyer saw");
-  const dalyPage = fs.readFileSync(path.join(root, "bite-time-calendar-daly.html"), "utf8");
-  const shown = [...dalyPage.matchAll(/data-bt-total>\$([\d.]+)</g)].map((x) => Number(x[1]) * 100);
-  ok(shown.length === 3 && shown.every((x) => x === both) && dalyPage.includes(`"price": "${(both / 100).toFixed(2)}"`), "Daly page: built price is calendar + pack");
-  ok(dalyPage.includes('data-bt-front="daly"') && !dalyPage.includes('id="bt-pack"'), "Daly page: no box to tick");
+  const built = spawnSync("python3", [path.join(root, "pipeline", "tools", "build_bite_time_spots.py"), root, "--check"], { encoding: "utf8" });
+  ok(built.status === 0, "spot pages are up to date with the Darwin page and the settings: " + built.stderr);
+  ok(B.links(secret, order, true, cfg).page.endsWith(`&p=1&k=${k1}`) && !B.links(secret, order, true, cfg).main, "Darwin links are as they always were");
+  for (const spot of cfg.pack.places) {
+    const S = cfg.spots[spot], page = fs.readFileSync(path.join(root, S.sales.slice(1) + ".html"), "utf8");
+    ok(page.includes(`data-bt-spot="${spot}"`) && page.includes(`<option value="${S.sales}" selected>`), spot + ": its page sells that spot, menu on it");
+    c = B.checkoutParams(cfg, { spot }, src, "https://x", launchEnd + 1000);
+    ok(c.line_items[0].price_data.product_data.name === S.name && c.line_items[0].price_data.unit_amount === cfg.calendar.price && !c.line_items[1]
+      && c.metadata.spot === spot && c.metadata.items === "calendar:1" && c.cancel_url === `https://x${S.sales}#buy`, spot + ": checkout for its own calendar");
+    c = B.checkoutParams(cfg, { spot, pack: true }, src, "https://x", launchEnd + 1000);
+    ok(c.line_items[1].price_data.unit_amount === cfg.pack.price && c.line_items[1].price_data.product_data.name.endsWith(S.others) && c.metadata.items === "calendar:1,pack:1", spot + ": the other three as the add-on");
+    const one = B.links(secret, order, false, cfg, undefined, spot), all = B.links(secret, order, true, cfg, undefined, spot);
+    ok(one.main.pdf.endsWith(`/${spot}0/${one.page.split("k=")[1]}/${spot}.pdf`) && one.main.feed.endsWith(`/${spot}.ics`) && one.pack.length === 0, spot + ": just its own files without the pack");
+    ok(all.pack.length === 3 && all.pack[0].place === "darwin" && !all.pack.some((x) => x.place === spot), spot + ": the other three with it");
+    const P = R.calendarProduct(cfg, spot), mail = P.email.text.replace("{name}", P.name);
+    ok(mail.includes("the " + S.name) && !mail.includes("Darwin"), spot + ": link email names it");
+  }
+  c = B.checkoutParams(cfg, { spot: "constructor" }, src, "https://x", launchEnd + 1000);
+  ok(!c.metadata.spot && c.line_items[0].price_data.product_data.name === cfg.calendar.name, "an unknown spot is an ordinary Darwin order");
 
   // ---- the webhook, bitetime path ----
   const paid = {
@@ -153,6 +161,33 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   ok(r.code === 404, "editing p=0 to p=1 is refused");
   r = await call(`o=${order}&p=0&k=${k0}&f=shady.pdf`);
   ok(r.code === 404, "a pack file on a calendar-only link is refused");
+
+  // A Daly buyer: from paying to downloading. The files are locked with the real secret, so here "didn't open" (503)
+  // means the link was let through and "not right" (404) means it was refused.
+  const dalyPaid = { ...paid, id: "cs_test_dalyBuyer12345", metadata: { ...paid.metadata, items: "calendar:1", spot: "daly" } };
+  const L0 = B.links(secret, dalyPaid.id, false, cfg, undefined, "daly"), dk = L0.page.split("k=")[1];
+  r = await call(`o=${dalyPaid.id}&p=daly0&k=${dk}`);
+  ok(r.code === 200 && r.out.links.main.name === "the Daly" && r.out.links.pack.length === 0, "Daly link opens the Daly buyer's page");
+  const quiet = console.error; console.error = () => {};
+  const f = async (p, k, file) => (await call(`o=${dalyPaid.id}&p=${p}&k=${k}&f=${file}`)).code;
+  ok((await f("daly0", dk, "daly.pdf")) === 503 && (await f("daly0", dk, "daly.ics")) === 503, "Daly buyer gets the Daly files");
+  ok((await f("daly0", dk, "calendar.pdf")) === 404 && (await f("daly0", dk, "shady.pdf")) === 404, "and not the ones they didn't buy");
+  ok((await f("daly1", dk, "daly.pdf")) === 404 && (await f("shady0", dk, "shady.pdf")) === 404 && (await f("0", dk, "calendar.pdf")) === 404 && (await f("1", dk, "calendar.pdf")) === 404 && (await f("nope0", dk, "calendar.pdf")) === 404, "a Daly link can't be edited into another");
+  const dk1 = B.links(secret, dalyPaid.id, true, cfg, undefined, "daly").page.split("k=")[1];
+  ok((await f("daly1", dk1, "calendar.pdf")) === 503 && (await f("daly1", dk1, "daly.pdf")) === 503, "with the pack, all of them");
+  console.error = quiet;
+  const wasFetch = global.fetch;
+  global.fetch = async (url, opt = {}) => {
+    if (String(url).startsWith("https://api.stripe.com/v1/checkout/sessions/")) return { ok: true, status: 200, json: async () => dalyPaid };
+    return wasFetch(url, opt);
+  };
+  r = await call(`order=${dalyPaid.id}`);
+  ok(r.out.paid && r.out.links.main.pdf.includes("/daly0/") && r.out.name === cfg.spots.daly.name, "straight back from Stripe: the Daly calendar");
+  const before = mails.length;
+  r = await run(Buffer.from(JSON.stringify({ type: "checkout.session.completed", data: { object: dalyPaid } })));
+  ok(r.out.email === "sent" && mails[before].text.includes(cfg.spots.daly.name) && mails[before].text.includes(L0.page), "webhook: the Daly buyer's email and link " + JSON.stringify(r.out));
+  mails.pop();
+  global.fetch = wasFetch;
 
   // ---- "Email me my link again" ----
   const post = async (b) => { const r = res(); await B.default({ method: "POST", url: "/api/bite-time", headers: { host: "preview.example" }, body: b }, r); return r; };

@@ -42,13 +42,13 @@ const at = (t) => { Date.now = () => t; };
   const SWITCH = "2026-12-24T10:30:00+09:30";
   const BEFORE = Date.parse(SWITCH) - 60000, AFTER = Date.parse(SWITCH) + 1000;
   ok(bt.calendar.launch_ends === SWITCH, "the launch price ended 24 Dec 2026, 10:30am Darwin time");
-  ok(bt.calendar.launch_price === 1900 && bt.calendar.price === 2700 && bt.pack.price === 700, "$19 launch, $27 full, $7 Location Pack");
+  ok(bt.calendar.launch_price === 1900 && bt.calendar.price === 2700 && bt.pack.price > 0, "$19 launch, $27 full");
 
   // What the server charges, either side of the switch, and from today on.
   let p = B.priceNow(bt, BEFORE);
-  ok(p.launch === true && p.calendar === 1900 && p.pack === 700, "a minute before the switch: $19, pack $7");
+  ok(p.launch === true && p.calendar === 1900 && p.pack === bt.pack.price, "a minute before the switch: $19");
   p = B.priceNow(bt, AFTER);
-  ok(p.launch === false && p.calendar === 2700 && p.pack === 700, "after the switch: $27, pack still $7");
+  ok(p.launch === false && p.calendar === 2700 && p.pack === bt.pack.price, "after the switch: $27, pack the same");
   ok(B.priceNow(bt, darwin("2027-01-01T00:00:00")).calendar === 2700 && B.priceNow(bt, realNow()).calendar === 2700, "$27 on 1 January and right now");
 
   // The real checkout route, with the clock faked and Stripe answered here: the total Stripe is asked to charge.
@@ -72,7 +72,7 @@ const at = (t) => { Date.now = () => t; };
     r = await btCall("POST", { pack: false });
     ok(r.out.ok && total(stripeBodies[0]) === cal && stripeBodies[0].get("metadata[price]") === launch, `${label}: calendar alone charges $${cal / 100} (${launch})`);
     r = await btCall("POST", { pack: true });
-    ok(r.out.ok && total(stripeBodies[1]) === cal + 700, `${label}: calendar + pack charges $${(cal + 700) / 100}`);
+    ok(r.out.ok && total(stripeBodies[1]) === cal + bt.pack.price, `${label}: calendar + pack charges $${(cal + bt.pack.price) / 100}`);
   }
   Date.now = realNow;
 

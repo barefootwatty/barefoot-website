@@ -1,5 +1,5 @@
 {
-  "_read_me": "Settings for the 2027 Bite-Time Calendar page (/bite-time-calendar) and its checkout (api/bite-time.js). Prices are in cents, AUD, GST included. The checkout reads this file, never the browser, so a price typed here is the price charged. The launch price stops by itself at launch_ends: no one has to do anything on the day.",
+  "_read_me": "Settings for the 2027 Bite-Time Calendar page (/bite-time-calendar) and its checkout (api/bite-time.js). Prices are in cents, AUD, GST included. The checkout reads this file, never the browser, so a price typed here is the price charged. After changing one, run python3 pipeline/tools/build_bite_time_spots.py . so the pages are built with it too. The launch price stops by itself at launch_ends: no one has to do anything on the day.",
   "open": true,
   "closed_message": "The Bite-Time Calendar checkout is closed for a moment. Please try again shortly.",
   "calendar": {
@@ -10,18 +10,15 @@
   },
   "pack": {
     "name": "Location Pack",
-    "price": 700,
+    "price": 1200,
     "places": ["shady", "daly", "salligator"],
     "place_names": { "shady": "Shady Camp", "daly": "the Daly", "salligator": "the South Alligator" }
   },
-  "_fronts": "Front doors: a sales page that puts one river first and sells all four calendars as one price (calendar + pack). The buyer sees this name at the checkout and in their link email.",
-  "fronts": {
-    "daly": {
-      "sales": "/bite-time-calendar-daly",
-      "name": "2027 Daly River Barra Bite-Time Calendar",
-      "description": "With the Darwin, Shady Camp and South Alligator calendars. Digital PDFs and live links for your phone calendar.",
-      "email_intro": "Thanks for grabbing the 2027 Daly River Barra Bite-Time Calendar. Here's your own link. It has all four calendars, each with a PDF to print and a live link for your phone's calendar. Darwin is first on the page, and the Daly is a bit further down:"
-    }
+  "_spots": "Pick your spot: which calendar a buyer gets for the calendar price. Darwin is the ordinary order. Each spot here has its own sales page (built by pipeline/tools/build_bite_time_spots.py); its calendar is the main one and the pack is the other three. Keys must be pack places above. The name shows at the checkout, on the thank-you page and in the link email.",
+  "spots": {
+    "daly": { "name": "2027 Daly River Barra Bite-Time Calendar", "sales": "/bite-time-calendar-daly", "others": "Darwin, Shady Camp and the South Alligator" },
+    "shady": { "name": "2027 Shady Camp Barra Bite-Time Calendar", "sales": "/bite-time-calendar-shady-camp", "others": "Darwin, the Daly and the South Alligator" },
+    "salligator": { "name": "2027 South Alligator Barra Bite-Time Calendar", "sales": "/bite-time-calendar-south-alligator", "others": "Darwin, the Daly and Shady Camp" }
   },
   "christmas_until": "2026-12-24T23:59:59+09:30",
   "refund_days": 30,

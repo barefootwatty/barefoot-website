@@ -3,7 +3,9 @@
 // WHAT IT DOES
 //   GET  /api/bite-time                    the price right now (launch price until calendar.launch_ends in
 //                                          assets/bite-time.json, then the full price, by itself) and whether it is open.
-//   POST /api/bite-time {pack, src}        opens a Stripe checkout for the calendar, plus the $7 Location Pack if ticked.
+//   POST /api/bite-time {pack, spot, src}  opens a Stripe checkout for the calendar, plus the Location Pack if ticked.
+//                                          spot = the calendar they picked (spots in assets/bite-time.json; none = Darwin).
+//                                          It goes on the order as metadata.spot, and the pack is then the other three.
 //                                          Stripe order metadata: shop = bitetime, items = calendar:1[,pack:1], and where
 //                                          the buyer came from (link tags, fbclid as Meta's fbc), same as the Walkabout.
 //   GET  /api/bite-time?order=<stripe id>  for the thank-you page: checks with Stripe that it is paid, then gives the
@@ -13,7 +15,7 @@
 //                                          screen). Answers the same whether or not the email bought, so it can't be
 //                                          used to check who bought. One resend per order per 10 minutes.
 //   GET  /bite-time/<order>/<p>/<key>/<file>   (rewritten here in vercel.json) one download or the live phone
-//                                          calendar. <p> is 1 if the Location Pack was bought. <key> is a signature only
+//                                          calendar. <p> is 1 if the Location Pack was bought (daly0, daly1 for a Daly buyer). <key> is a signature only
 //                                          this server can make, so the links cannot be guessed or edited.
 //
 // THE FILES are in private/bite-time/, locked (AES-256-GCM). They sit in the public repo, but without the secret
@@ -58,13 +60,19 @@ export function shapeLinks(L, P) {
   const url = (n) => (L.files.find((f) => f.name === n) || {}).url;
   const out = { page: L.page, calendar: url("calendar.pdf"), feeds: { darwin: url("darwin.ics") }, pack: [] };
   const pack = (P.cfg && P.cfg.pack) || { places: [], place_names: {} };
+  // A buyer who picked another spot: that calendar is "main", and the pack is the other three, Darwin first.
+  if (P.variant) {
+    const others = L.files.some((f) => f.addon) ? ["darwin", ...pack.places.filter((p) => p !== P.variant)] : [];
+    return { page: L.page, main: { place: P.variant, name: pack.place_names[P.variant], pdf: url(`${P.variant}.pdf`), feed: url(`${P.variant}.ics`) },
+      pack: others.map((p) => ({ place: p, name: p === "darwin" ? "Darwin" : pack.place_names[p], pdf: url(p === "darwin" ? "calendar.pdf" : `${p}.pdf`), feed: url(`${p}.ics`) })) };
+  }
   if (L.files.some((f) => f.addon)) for (const place of pack.places) {
     out.pack.push({ place, name: pack.place_names[place] || place, pdf: url(`${place}.pdf`), feed: url(`${place}.ics`) });
   }
   return out;
 }
-export function links(secret, order, pack, cfg, host = D.SITE) {
-  const P = calendarProduct(cfg);
+export function links(secret, order, pack, cfg, host = D.SITE, spot) {
+  const P = calendarProduct(cfg, spot);
   return shapeLinks(D.links(secret, P, order, pack, host), P);
 }
 
@@ -83,10 +91,11 @@ export const unlock = (buf, secret) => D.unlock(buf, secret, CAL);
 export const lock = (buf, secret) => D.lock(buf, secret, CAL);
 
 // ---------- the checkout ----------
-export const checkoutParams = (cfg, body, source, origin, now = Date.now()) => D.checkoutParams(calendarProduct(cfg), body, source, origin, now);
+export const checkoutParams = (cfg, body, source, origin, now = Date.now()) => D.checkoutParams(calendarProduct(cfg, body && body.spot), body, source, origin, now);
 
 export default D.makeHandler({
   load: (host, cookie) => loadCalendar(host, cookie),
+  pick: (P, spot) => calendarProduct(P.cfg, spot),
   resolve,
   shape: shapeLinks,
   price: (P) => priceNow(P.cfg),

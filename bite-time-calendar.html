@@ -12,7 +12,7 @@
 <script>(function(){var n=Date.now(),c=document.documentElement.classList;
 if(n>Date.parse('2026-12-24T10:30:00+09:30'))c.add('qy-full');
 if(n>Date.parse('2026-12-24T23:59:59+09:30'))c.add('qy-xdone');})();</script>
-<link rel="stylesheet" href="styles.css?v=51">
+<link rel="stylesheet" href="styles.css?v=52">
 <link rel="canonical" href="https://barefootfishingsafaris.com.au/bite-time-calendar">
 <meta property="og:type" content="website">
 <meta property="og:title" content="2027 Darwin Barra Bite-Time Calendar">
@@ -75,6 +75,15 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <p class="lead">I go through the tide chart before every season. This is that job done for you, for every day of the year.</p>
       <p class="xmas" data-qy-xmas>A Christmas present that&rsquo;s never late: it downloads straight away, ready to print or pass on.</p>
       <p class="xmas" data-qy-after-xmas>2027 starts now. Get it in your phone before the first trip.</p>
+      <!-- Pick your spot: each choice is its own page. The other three are BUILT from this one by
+           pipeline/tools/build_bite_time_spots.py: change this page, then run it. -->
+      <label class="qyspot" hidden><span>Where do you fish?</span>
+        <select data-bt-spots>
+          <option value="/bite-time-calendar" selected>Darwin Harbour</option>
+          <option value="/bite-time-calendar-daly">The Daly River</option>
+          <option value="/bite-time-calendar-shady-camp">Shady Camp</option>
+          <option value="/bite-time-calendar-south-alligator">The South Alligator</option>
+        </select></label>
       <div class="qyprice">
         <b><span class="qy-l">$27</span><span class="qy-f">$27</span></b>
       </div>
@@ -182,7 +191,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
   <div class="wrap">
     <div class="splitband flip">
       <div class="copy">
-        <p class="eyebrow">The Location Pack &middot; add it for <span data-bt-pack>$7</span></p>
+        <p class="eyebrow">The Location Pack &middot; add it for <span data-bt-pack>$12</span></p>
         <h2>Fishing Shady Camp, the Daly or the South Alligator?</h2>
         <p>The Location Pack is the same calendar redrawn for each of those three spots, so there&rsquo;s no adding up at the ramp.</p>
         <ul class="qylist">
@@ -223,10 +232,17 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
   <div class="wrap">
     <div class="qybuy">
       <h3>2027 Darwin Barra Bite-Time Calendar</h3>
+      <label class="qyspot" hidden><span>Your calendar</span>
+        <select data-bt-spots>
+          <option value="/bite-time-calendar" selected>Darwin Harbour</option>
+          <option value="/bite-time-calendar-daly">The Daly River</option>
+          <option value="/bite-time-calendar-shady-camp">Shady Camp</option>
+          <option value="/bite-time-calendar-south-alligator">The South Alligator</option>
+        </select></label>
       <div class="row"><span>The calendar: PDF to print and a live link for your phone</span><b data-bt-cal><span class="qy-l">$27</span><span class="qy-f">$27</span></b></div>
       <label class="add">
         <input type="checkbox" id="bt-pack">
-        <span><b>Add the Location Pack: Shady Camp, the Daly and the South Alligator. <span data-bt-pack>$7</span></b>
+        <span><b>Add the Location Pack: Shady Camp, the Daly and the South Alligator. <span data-bt-pack>$12</span></b>
           <small>The same calendar redrawn for each spot, with the times moved by the NT Government&rsquo;s official figures.</small></span>
       </label>
       <div class="total"><span>Total</span><span data-bt-total><span class="qy-l">$27</span><span class="qy-f">$27</span></span></div>
@@ -234,7 +250,7 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
       <!-- The second ask: shown once, only if the box is not ticked when the button is pressed (assets/bite-time.js). -->
       <div class="offer" id="bt-offer" hidden>
         <b>Fishing the rivers too?</b>
-        <p>Add the Location Pack for <span data-bt-pack>$7</span>: Shady Camp, the Daly and the South Alligator, with the times already moved.</p>
+        <p>Add the Location Pack for <span data-bt-pack>$12</span>: Shady Camp, the Daly and the South Alligator, with the times already moved.</p>
         <button type="button" class="btn btn-hero" id="bt-offer-yes">Yes, add the Location Pack</button>
         <button type="button" class="nothanks" id="bt-offer-no">No thanks, just the calendar</button>
       </div>
@@ -269,6 +285,6 @@ src="https://www.facebook.com/tr?id=2251866841589597&amp;ev=PageView&amp;noscrip
 
 <script src="assets/walkabout-source.js?v=3" defer></script>
 <script src="assets/bite-time.js?v=5" defer></script>
-<script src="assets/page-stats.js?v=1" defer></script>
+<script src="assets/page-stats.js?v=2" defer></script>
 </body>
 </html>
