@@ -24,11 +24,12 @@ const CAL_FILES = {
 };
 export const CALENDAR_FILES = Object.fromEntries(Object.entries(CAL_FILES).map(([k, f]) => [k, { ...f, addon: !!f.pack }]));
 
+const CALENDAR_INTRO = "Thanks for grabbing the 2027 Darwin Barra Bite-Time Calendar. Here's your own link. It has the PDF to print and the live link for your phone's calendar:";
 export const CALENDAR_EMAIL = {
   subject: "Your 2027 Bite-Time Calendar",
   text: `G'day{first},
 
-Thanks for grabbing the 2027 Darwin Barra Bite-Time Calendar. Here's your own link. It has the PDF to print and the live link for your phone's calendar:
+${CALENDAR_INTRO}
 
 {link}
 
@@ -43,7 +44,10 @@ Barefoot Fishing Safaris
 };
 export const CALENDAR_SHEET = { tab: "Bite-Time", what_main: "Calendar", what_both: "Calendar + Location Pack" };
 
-export function calendarProduct(cfg) {
+// front: which front door an order came through (Stripe metadata.front), so its link email opens with the name the
+// buyer saw. Everything else about the order is the same.
+export function calendarProduct(cfg, front) {
+  const F = cfg.fronts && typeof front === "string" && Object.hasOwn(cfg.fronts, front) ? cfg.fronts[front] : null;
   const pack = cfg.pack || { places: [], place_names: {} };
   const names = (pack.places || []).map((p) => (pack.place_names || {})[p] || p);
   const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
@@ -62,7 +66,8 @@ export function calendarProduct(cfg) {
     pages: { sales: "/bite-time-calendar", thanks: "/bite-time-thanks" },
     checkout_note: cfg.checkout_note,
     payment_description: { main: "Bite-Time Calendar", both: "Bite-Time Calendar + Location Pack" },
-    email: CALENDAR_EMAIL, kit: CALENDAR_KIT, sheet: CALENDAR_SHEET,
+    fronts: cfg.fronts,
+    email: F ? { ...CALENDAR_EMAIL, text: CALENDAR_EMAIL.text.replace(CALENDAR_INTRO, F.email_intro) } : CALENDAR_EMAIL, kit: CALENDAR_KIT, sheet: CALENDAR_SHEET,
     cfg,
   };
 }
@@ -82,7 +87,7 @@ async function fromSite(file, host, cookie) {
   }
   throw last || new Error("settings");
 }
-export async function loadCalendar(host, cookie) { return calendarProduct(await fromSite("/assets/bite-time.json", host, cookie)); }
+export async function loadCalendar(host, cookie, front) { return calendarProduct(await fromSite("/assets/bite-time.json", host, cookie), front); }
 export async function loadProduct(id, host, cookie) {
   if (!idOk(id)) { const e = new Error("bad-product"); e.code = 404; throw e; }
   const P = await fromSite(`/assets/products/${id}.json`, host, cookie);
@@ -91,7 +96,7 @@ export async function loadProduct(id, host, cookie) {
 }
 export async function resolve(m, host) {
   m = m || {};
-  if (m.shop === CALENDAR_SHOP) return loadCalendar(host);
+  if (m.shop === CALENDAR_SHOP) return loadCalendar(host, undefined, m.front);
   if (idOk(m.product)) return loadProduct(m.product, host);
   return null;
 }

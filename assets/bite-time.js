@@ -6,6 +6,8 @@
      before the checkout opens. The "Add the Location Pack" link further up ticks the box and goes to the order.
    - "Get the calendar" sends {pack, src} to /api/bite-time and goes to the Stripe checkout it opens.
      src is where the visitor came from (assets/walkabout-source.js), which goes on the Stripe order.
+   - A front door for one river (body data-bt-front, e.g. /bite-time-calendar-daly) sells the calendar and the pack as
+     one price: no box, the pack always counts, and {front} goes with the order so the checkout uses its name.
    - Meta pixel: ViewContent once the price is known, InitiateCheckout when the button is pressed.
    - Watty's phone video: shown only when video_youtube_id is set in assets/bite-time.json. */
 (function(){
@@ -13,7 +15,8 @@
   var price = null, sending = false;
   function money(c){ return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); }
   function px(){ try { if (window.fbq) fbq.apply(null, arguments); } catch (e) {} }
-  function packOn(){ var b = $('#bt-pack'); return !!(b && b.checked); }
+  var front = document.body.getAttribute('data-bt-front') || '';
+  function packOn(){ if (front) return true; var b = $('#bt-pack'); return !!(b && b.checked); }
   function totalCents(){ return price ? price.calendar + (packOn() ? price.pack : 0) : 0; }
   function ids(){ return packOn() ? ['bite-time-calendar', 'bite-time-location-pack'] : ['bite-time-calendar']; }
 
@@ -23,7 +26,7 @@
     document.querySelectorAll('.qy-l').forEach(function(el){ if (price.launch) el.textContent = money(price.calendar); });
     document.querySelectorAll('.qy-f').forEach(function(el){ el.textContent = money(price.full); });
     document.querySelectorAll('[data-bt-pack]').forEach(function(el){ el.textContent = money(price.pack); });
-    var t = $('[data-bt-total]'); if (t) t.textContent = money(totalCents());
+    document.querySelectorAll('[data-bt-total]').forEach(function(el){ el.textContent = money(totalCents()); });
   }
 
   function err(msg){ var e = $('#bt-err'); if (!e) return; e.textContent = msg || ''; e.hidden = !msg; }
@@ -33,7 +36,7 @@
     price = j.price; paint();
     if (j.open === false) { var b = $('#bt-go'); if (b) b.disabled = true; err(j.message || 'Sales are paused for a moment.'); }
     if (document.body.hasAttribute('data-pixel-view'))
-      px('track', 'ViewContent', { content_ids: ['bite-time-calendar'], content_type: 'product', content_name: 'Bite-Time Calendar', value: price.calendar / 100, currency: 'AUD' });
+      px('track', 'ViewContent', { content_ids: ids(), content_type: 'product', content_name: 'Bite-Time Calendar', value: totalCents() / 100, currency: 'AUD' });
   }).catch(function(){});
 
   var box = $('#bt-pack'); if (box) box.addEventListener('change', paint);
@@ -49,7 +52,7 @@
     var label = go.textContent; go.textContent = 'Opening the checkout…';
     if (price) px('track', 'InitiateCheckout', { content_ids: ids(), content_type: 'product', num_items: ids().length, value: totalCents() / 100, currency: 'AUD' });
     var src = {}; try { src = window.bfSource ? window.bfSource() : {}; } catch (e) {}
-    fetch('/api/bite-time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: packOn(), src: src }) })
+    fetch('/api/bite-time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: packOn(), front: front || undefined, src: src }) })
       .then(function(r){ return r.json(); })
       .then(function(j){
         if (j && j.ok && j.url) { location.href = j.url; return; }

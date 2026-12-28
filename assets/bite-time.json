@@ -14,6 +14,15 @@
     "places": ["shady", "daly", "salligator"],
     "place_names": { "shady": "Shady Camp", "daly": "the Daly", "salligator": "the South Alligator" }
   },
+  "_fronts": "Front doors: a sales page that puts one river first and sells all four calendars as one price (calendar + pack). The buyer sees this name at the checkout and in their link email.",
+  "fronts": {
+    "daly": {
+      "sales": "/bite-time-calendar-daly",
+      "name": "2027 Daly River Barra Bite-Time Calendar",
+      "description": "With the Darwin, Shady Camp and South Alligator calendars. Digital PDFs and live links for your phone calendar.",
+      "email_intro": "Thanks for grabbing the 2027 Daly River Barra Bite-Time Calendar. Here's your own link. It has all four calendars, each with a PDF to print and a live link for your phone's calendar. Darwin is first on the page, and the Daly is a bit further down:"
+    }
+  },
   "christmas_until": "2026-12-24T23:59:59+09:30",
   "refund_days": 30,
   "checkout_note": "Your calendar downloads straight after you pay, and the link comes to your email too. Not happy within 30 days? Email Watty and you get your money back.",

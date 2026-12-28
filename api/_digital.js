@@ -147,20 +147,24 @@ export async function stripe(method, p, params) {
 
 export function checkoutParams(P, body, source, origin, now = Date.now()) {
   const pr = priceNow(P, now);
-  const addon = !!P.addon && body && (body.addon === true || body.pack === true);
-  const lines = [{ quantity: 1, price_data: { currency: "aud", unit_amount: pr.main,
+  // A front door (P.fronts, e.g. the Daly River page) sells the main product and the add-on as one line, one price.
+  const fkey = P.addon && P.fronts && body && typeof body.front === "string" && Object.hasOwn(P.fronts, body.front) ? body.front : null;
+  const front = fkey && P.fronts[fkey];
+  const addon = !!front || (!!P.addon && body && (body.addon === true || body.pack === true));
+  const lines = front ? [{ quantity: 1, price_data: { currency: "aud", unit_amount: pr.main + P.addon.price,
+    product_data: { name: front.name, description: front.description } } }] : [{ quantity: 1, price_data: { currency: "aud", unit_amount: pr.main,
     product_data: { name: P.main.name + (pr.launch ? " (launch price)" : ""), description: P.main.description } } }];
-  if (addon) lines.push({ quantity: 1, price_data: { currency: "aud", unit_amount: P.addon.price,
+  if (addon && !front) lines.push({ quantity: 1, price_data: { currency: "aud", unit_amount: P.addon.price,
     product_data: { name: P.addon.line_name || P.addon.name, description: P.addon.description } } });
   const items = `${P.main.key}:1` + (addon ? `,${P.addon.key}:1` : "");
   const pd = P.payment_description || {};
   return {
     mode: "payment",
     success_url: `${origin}${joinQ(P.pages.thanks, "order={CHECKOUT_SESSION_ID}")}`,
-    cancel_url: `${origin}${P.pages.sales}#buy`,
+    cancel_url: `${origin}${front ? front.sales : P.pages.sales}#buy`,
     line_items: Object.assign({}, lines),
     custom_text: { submit: { message: P.checkout_note } },
-    metadata: { shop: P.shop, ...(P.legacy ? {} : { product: P.id }), items, price: pr.launch ? "launch" : "full", ...source.metadata },
+    metadata: { shop: P.shop, ...(P.legacy ? {} : { product: P.id }), items, price: pr.launch ? "launch" : "full", ...(front ? { front: fkey } : {}), ...source.metadata },
     client_reference_id: source.reference,
     payment_intent_data: { description: (addon ? pd.both : pd.main) || P.name },
     allow_promotion_codes: false,

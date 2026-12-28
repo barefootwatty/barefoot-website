@@ -64,6 +64,21 @@ function ok(cond, name) { if (cond) passed++; else { failed++; console.log("FAIL
   c = B.checkoutParams(cfg, { pack: "yes" }, src, "https://x", launchEnd + 1000);
   ok(c.metadata.items === "calendar:1" && !c.line_items[1] && c.line_items[0].price_data.unit_amount === 2700, "only a true tick adds the pack; full price after launch");
 
+  // ---- the Daly River front door: all four calendars, one price ----
+  c = B.checkoutParams(cfg, { front: "daly" }, src, "https://x", launchEnd + 1000);
+  const both = cfg.calendar.price + cfg.pack.price;
+  ok(!c.line_items[1] && c.line_items[0].price_data.unit_amount === both && /Daly River/.test(c.line_items[0].price_data.product_data.name), "Daly page: one line, calendar + pack price, Daly name");
+  ok(c.metadata.items === "calendar:1,pack:1" && c.metadata.front === "daly" && c.cancel_url === "https://x/bite-time-calendar-daly#buy", "Daly page: pack on the order, backs out to the Daly page");
+  c = B.checkoutParams(cfg, { front: "constructor" }, src, "https://x", launchEnd + 1000);
+  ok(c.metadata.items === "calendar:1" && !c.metadata.front && c.cancel_url === "https://x/bite-time-calendar#buy", "an unknown front door is an ordinary order");
+  const R = await import(pathToFileURL(path.join(dir, "_products.js")));
+  const mailD = R.calendarProduct(cfg, "daly").email.text, mail0 = R.calendarProduct(cfg).email.text;
+  ok(mailD.includes(cfg.fronts.daly.email_intro) && !mailD.includes("2027 Darwin Barra") && mail0.includes("2027 Darwin Barra") && mailD.includes("{link}"), "link email opens with the name the buyer saw");
+  const dalyPage = fs.readFileSync(path.join(root, "bite-time-calendar-daly.html"), "utf8");
+  const shown = [...dalyPage.matchAll(/data-bt-total>\$([\d.]+)</g)].map((x) => Number(x[1]) * 100);
+  ok(shown.length === 3 && shown.every((x) => x === both) && dalyPage.includes(`"price": "${(both / 100).toFixed(2)}"`), "Daly page: built price is calendar + pack");
+  ok(dalyPage.includes('data-bt-front="daly"') && !dalyPage.includes('id="bt-pack"'), "Daly page: no box to tick");
+
   // ---- the webhook, bitetime path ----
   const paid = {
     id: order, object: "checkout.session", created: 1797000000, amount_total: 2600, currency: "aud", payment_status: "paid",
