@@ -151,6 +151,15 @@ GLOSSARY = [
     (r"\bWatty Wat\b", "Watty Watt"), (r"\bunidem\.com", "uniden.com"),
     (r"\bangle?y adventures\b", "Angling Adventures"),
     (r"\bangle?y adventure\b", "Angling Adventure"),
+    # Added 1 Jan 2027, every hit in the archive read first: the town, river and
+    # gorge "Katherine" -> "Catherine" (about 30 episodes, never a person);
+    # "Cloncurry" -> "Clong Curry"; the sponsor's address -> "unided/unidam".
+    # Mount Isa and Camooweal come up rarely, but are place names.
+    (r"\bCatherine\b", "Katherine"),
+    (r"\bclong? ?curry\b", "Cloncurry"),
+    (r"\bmount isaac\b", "Mount Isa"),
+    (r"\bcloncurry, camera wheel\b", "Cloncurry, Camooweal"),
+    (r"\bunid(?:ed|am)\.com", "uniden.com"),
 ]
 
 # The segment's own top-of-show sting. When present it's the most reliable
